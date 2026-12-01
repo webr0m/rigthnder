@@ -1,3 +1,11 @@
+# Beta abierta y AdMob · 1 de diciembre de 2026
+
+Play Console confirma **1.14 / 10018 activa y disponible para verificadores ilimitados**, con lanzamiento visible del 30 de noviembre y 178 países/regiones. [Participar en la beta](https://play.google.com/apps/testing/com.rigthnder.app). Esto reemplaza la revisión de reactivación pendiente indicada en el historial.
+
+AdMob Android vinculada a la ficha de Google Play y al paquete `com.rigthnder.app`. Verificación de la app y `app-ads.txt` correctas; consentimiento europeo publicado y Centro de políticas sin incidencias. Estado **En preparación / Publicación limitada / Revisión en curso**: Google aún debe aprobar la preparación para retirar la limitación. El AAB 10018 ya tiene anuncios de producción y no requiere una actualización por esta vinculación. [Detalles y pendientes](ADMOB-PRODUCCION.md).
+
+## Registro anterior
+
 # Beta 1.14 · primera prueba abierta · 22 de noviembre de 2026
 
 Web **https://onlyfachos.webrom.cc** publicada a las 15:13 de Chile. Misma SQLite, respaldo previo, ensayo de migración correcto y 18 cuentas reales preservadas. Corregidos plazos y orden del guardado de sesión, respuestas antiguas de chats, fotos/audio tras cambiar de conversación, diálogos de citas y resultado de búsqueda de actualizaciones. [Auditoría, evidencias y límites](BETA-1.14.md).

@@ -1,5 +1,22 @@
 # Preparar anuncios reales
 
+## Estado actual · 1 de diciembre de 2026
+
+OnlyFachos Android quedó vinculada en AdMob a su [ficha de Google Play](https://play.google.com/store/apps/details?id=com.rigthnder.app), paquete `com.rigthnder.app`. Se conservan el App ID `ca-app-pub-8258058186888619~2716718044` y el banner `ca-app-pub-8258058186888619/3867194366` incorporados al AAB 10018.
+
+- Play Console confirma la beta abierta **1.14 / 10018 activa y disponible para una cantidad ilimitada de verificadores**, con fecha de lanzamiento visible del 30 de noviembre y 178 países/regiones.
+- AdMob encontró la ficha exacta de Rodrigo_Webrom, guardó la vinculación y confirmó **«Verificaste OnlyFachos (Android) correctamente»**.
+- La app pasó a **En preparación / Publicación limitada / Revisión en curso**. Google indica que la revisión suele tardar de 2 a 3 días y puede tardar más. La verificación no equivale todavía a aprobación para servir anuncios sin la limitación de revisión.
+- La página de `app-ads.txt` de AdMob confirma **«Se encontró y verificó el archivo app-ads.txt»** para `https://onlyfachos.webrom.cc/app-ads.txt`, asociado al paquete correcto. La URL pública responde 200 con el publicador autorizado.
+- El mensaje europeo `OnlyFachos · privacidad europea · ES EN DE` sigue **Publicado**, en inglés, español y alemán para las dos aplicaciones de OnlyFachos. El Centro de políticas no muestra problemas actuales.
+- Se inspeccionó el AAB firmado 10018: `VITE_ADMOB_ENABLED=true`, `VITE_ADMOB_TEST_MODE=false`, App ID nativo de producción y banner propio. SHA-256 `F05F25D7C01CAEBE8CC1B80D4C3BBDEBE404C14D88338301089EE39B174A73BC`. La vinculación no requiere recompilar ni volver a instalar ese paquete.
+
+Pendiente: la decisión de preparación de AdMob y la comprobación de entrega en un dispositivo físico. No se afirma ingreso, impresión publicitaria ni publicación sin límites antes de su confirmación. No se hicieron solicitudes de anuncios artificiales ni clics sobre anuncios reales para probarlos.
+
+Referencias: [verificación mediante app-ads.txt](https://support.google.com/admob/answer/14538460), [revisión de preparación](https://support.google.com/admob/answer/10564477).
+
+## Historial
+
 Android `10010` está disponible en prueba interna con los IDs propios de AdMob y anuncios no personalizados; el mismo paquete fue enviado al canal cerrado. `10009` utilizaba anuncios oficiales de prueba. Cambiar la consola de AdMob no sustituye la instalación de la actualización: los identificadores se incorporan al compilar la app. La configuración real no equivale a aprobación de AdMob ni a disponibilidad pública en Google Play.
 
 ## Estado comprobado · 28 de octubre de 2026
