@@ -5,6 +5,7 @@ import { profileCompletion, extrasProfileUpdate } from '../src/profile-completio
 test('completion recognizes creators and suggests a real missing section without requiring political or religious data', () => {
   const user = {
     name: 'Persona',
+    gender: 'mujer',
     bio: 'Hola',
     city: 'Santiago',
     occupation: 'Trabajo',

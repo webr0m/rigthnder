@@ -33,6 +33,7 @@ const publicPaths = new Set([
   '/auth/resend-verification',
   '/auth/verify-email',
   '/auth/moderation-login',
+  '/auth/registration-widget',
 ]);
 export function appOnlyApi(req, res, next) {
   if (req.get('X-OnlyFachos-PWA') === 'ios') {

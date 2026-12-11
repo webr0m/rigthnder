@@ -1,5 +1,15 @@
 version: 2
 updates:
+  - package-ecosystem: pip
+    directory: /services/photo-moderation
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Santiago
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'deps(moderation)'
   - package-ecosystem: npm
     directory: /
     schedule:

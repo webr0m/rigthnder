@@ -51,6 +51,7 @@ import { referralCodeFrom } from './referrals.mjs';
 import { communityCardContent, CARD_TAG_LIMIT } from './community-card.mjs';
 import { isIosPwaPath } from './ios-pwa.mjs';
 import AdverticaBanner from './AdverticaBanner';
+import ProfileCompletionNotice from './ProfileCompletionNotice';
 import { localizeFormValidation } from './form-validation.mjs';
 import { pendingGoogleRequest } from './google-pending.mjs';
 import { isPasswordRecoveryPath, isEmailVerificationPath } from './app-routes.mjs';
@@ -1065,6 +1066,7 @@ export default function App({ demoOnly = false }) {
           wizard.type === 'google' ? '/auth/google/complete' : '/auth/register',
           {
             method: 'POST',
+            timeoutMs: 35000,
             body: {
               ...wizard.credentials,
               ...data,
@@ -1258,6 +1260,8 @@ export default function App({ demoOnly = false }) {
             initialStep={wizard.step || 1}
             initialData={wizard.initialData}
             referralCode={pwaMode ? invitationCode : ''}
+            registrationEmail={wizard.credentials?.email || ''}
+            registrationProtection={!!options.registrationProtection?.enabled}
             reauthenticate={wizard.reauthenticate}
             rememberMe={wizard.rememberMe ?? true}
             onReauthenticate={() => googleLogin(wizard.rememberMe ?? true)}
@@ -1405,6 +1409,7 @@ export default function App({ demoOnly = false }) {
               />
               <div hidden={tab !== 'community'} className="community-layout">
                 <div className="feed-column">
+                  <ProfileCompletionNotice user={user} onComplete={() => navigate('profile')} />
                   <div className="mobile-search">
                     <Search size={17} />
                     <input

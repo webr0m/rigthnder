@@ -15,7 +15,7 @@ export function profileCompletion(user) {
       2,
     ],
     [!!c.languages?.length, 'Agrega los idiomas que hablas', 'extras'],
-    [!!user.intention, 'Completa lo básico de tu perfil', 1],
+    [!!user.gender, 'Completa tu sexo (opcional)', 1],
   ];
   const missing = items.find(([complete]) => !complete);
   return {

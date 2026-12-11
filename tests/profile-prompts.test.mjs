@@ -53,6 +53,7 @@ test('server rejects duplicate, unknown, blank, excessive or overlong prompts an
 test('new prompts count towards completion and extras updates keep legacy text', () => {
   const user = {
     name: 'Persona',
+    gender: 'hombre',
     bio: 'Hola',
     city: 'Santiago',
     occupation: 'Trabajo',

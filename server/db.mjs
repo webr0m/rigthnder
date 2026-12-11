@@ -231,6 +231,27 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
     CREATE TABLE IF NOT EXISTS oauth_handoffs (code_hash TEXT PRIMARY KEY, payload TEXT NOT NULL, challenge TEXT NOT NULL, expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS oauth_link_tickets (ticket_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, session_hash TEXT NOT NULL, native INTEGER NOT NULL, challenge TEXT, expires_at INTEGER NOT NULL);
   `);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS security_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS registration_limits (
+      key_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS registration_limits_expiry ON registration_limits(expires_at);
+    CREATE TABLE IF NOT EXISTS registration_challenges (
+      ticket_hash TEXT PRIMARY KEY, ip_hash TEXT NOT NULL, email_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL, used_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS registration_challenges_expiry ON registration_challenges(expires_at);
+    CREATE TABLE IF NOT EXISTS registration_tokens (
+      token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS registration_tokens_expiry ON registration_tokens(expires_at);
+    CREATE TABLE IF NOT EXISTS photo_moderation_cache (
+      photo_hash TEXT NOT NULL, policy TEXT NOT NULL, verdict TEXT NOT NULL,
+      expires_at INTEGER NOT NULL, PRIMARY KEY(photo_hash,policy)
+    );
+    CREATE INDEX IF NOT EXISTS photo_moderation_expiry ON photo_moderation_cache(expires_at);
+  `);
   // Migración aditiva: conserva cuentas, conversaciones y mensajes de la versión anterior.
   let verificationGateAdded = false;
   for (const [table, column, definition] of [

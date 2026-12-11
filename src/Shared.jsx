@@ -3,9 +3,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Ban, Flag, LoaderCircle } from 'lucide-react';
 import { api } from './api';
 export function locationLabel(profile) {
-  return (
-    profile.city + (profile.community?.region === 'Fuera de Chile' ? ' · En el extranjero' : '')
-  );
+  return [profile.city, profile.community?.region === 'Fuera de Chile' ? t('En el extranjero') : '']
+    .filter(Boolean)
+    .join(' · ');
 }
 function Photo({ profile, className = '', ...props }) {
   const [failed, setFailed] = useState(false);
@@ -265,6 +265,17 @@ function Legal({ type }) {
         <p>
           {t(
             'Los valores, referentes, afiliación política y religión son opcionales. Tú decides cuáles publicar y aceptas su uso para sugerir conexiones. Puedes cambiarlos, descargar tus datos o eliminar tu cuenta en Mi perfil. Puedes ocultar fe y partido, pausar tu perfil y gestionar bloqueos en Ajustes. No recogemos ubicación GPS; «Cerca» usa tu ciudad declarada. Solo mostramos tu edad, no tu fecha de nacimiento ni tu correo.',
+          )}
+        </p>
+        <h3>{t('Seguridad de las fotos y del registro')}</h3>
+        <p>
+          {t(
+            'Las fotos nuevas del perfil y las imágenes del chat se comprueban con un detector privado de desnudez explícita. No se envían a proveedores de análisis externos ni se usan para reconocer tu identidad o estimar tu edad. La comprobación puede equivocarse; puedes elegir otra foto o contactar con soporte.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Cloudflare Turnstile comprueba el registro para reducir automatizaciones y puede procesar la IP y señales del navegador. No le enviamos tus fotos, contraseña, mensajes ni datos políticos o religiosos. Conservamos temporalmente contadores seudonimizados de red y correo, comprobantes de seguridad y huellas de fotos aprobadas para limitar el abuso.',
           )}
         </p>
         <h3>{t('Google y publicidad')}</h3>

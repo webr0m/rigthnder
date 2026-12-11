@@ -14,6 +14,18 @@ for (const item of ['server', 'server-build', 'dist', 'app.cjs', 'LICENSE'])
   await cp(resolve(item), resolve(output, item), { recursive: true });
 await mkdir(resolve(output, 'scripts'), { recursive: true });
 await cp(resolve('scripts/moderation.mjs'), resolve(output, 'scripts/moderation.mjs'));
+// Include the separate private service as source, never the local venv, photos or secrets.
+await mkdir(resolve(output, 'services/photo-moderation'), { recursive: true });
+for (const item of [
+  'server.py', 'policy.py', 'requirements.txt', 'Dockerfile', 'compose.yaml', '.dockerignore',
+])
+  await cp(
+    resolve('services/photo-moderation', item),
+    resolve(output, 'services/photo-moderation', item),
+  );
+await mkdir(resolve(output, 'docs'), { recursive: true });
+for (const item of ['REGISTRO-SIMPLIFICADO.md', 'SEGURIDAD-REGISTRO-FOTOS.md'])
+  await cp(resolve('docs', item), resolve(output, 'docs', item));
 const original = JSON.parse(await readFile('package.json', 'utf8'));
 const runtime = {
   name: 'rigthnder-server',
@@ -43,6 +55,17 @@ DATABASE_PATH=/home/jyscqqde/rigthnder-data/rigthnder.sqlite
 PUBLIC_URL=https://onlyfachos.webrom.cc
 ALLOWED_ORIGINS=https://onlyfachos.webrom.cc,https://rigthnder.webrom.lat,https://localhost,capacitor://localhost
 TRUST_PROXY=1
+REGISTRATION_PROTECTION_ENABLED=true
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+TURNSTILE_HOSTNAMES=onlyfachos.webrom.cc
+REGISTRATION_ACCOUNTS_DAILY=5
+REGISTRATION_ATTEMPTS_HOURLY=20
+PHOTO_MODERATION_URL=
+PHOTO_MODERATION_TOKEN=
+PHOTO_MODERATION_REQUIRED=true
+PHOTO_MODERATION_POLICY=nudity-v1
+PHOTO_MODERATION_REQUESTS_HOURLY=60
 MAIL_TRANSPORT=
 MAIL_FROM=
 SENDMAIL_PATH=/usr/sbin/sendmail
@@ -58,6 +81,7 @@ await writeFile(
   `OnlyFachos ${runtime.version} · Namecheap/cPanel\n\n` +
     `This archive contains application files only. It deliberately does not include the live .env or SQLite database.\n` +
     `For an upgrade, back up the current app and database, replace server/, server-build/, dist/, app.cjs, package.json and scripts/moderation.mjs, preserve .env and the database, run npm install, then restart the existing Passenger app.\n` +
-    `Do not upload .env.example over the live .env. It is only a reference for a fresh installation.\n`,
+    `Do not upload .env.example over the live .env. It is only a reference for a fresh installation.\n` +
+    `Before exposing registration, configure Turnstile keys/allowed hostnames and deploy the separate private photo-moderation service. Production rejects new registrations or image uploads if these services are unavailable. Service sources and docs/SEGURIDAD-REGISTRO-FOTOS.md are included; copying them does not start the private service. Never copy the moderation token or Turnstile secret to the client bundle.\n`,
 );
 console.log(output);

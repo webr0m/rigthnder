@@ -1,4 +1,152 @@
 {
+  "la verificación venció o no pudo completarse. reinténtala.": {
+    "en": "Verification expired or could not be completed. Please retry.",
+    "de": "Die Prüfung ist abgelaufen oder konnte nicht abgeschlossen werden. Bitte versuche es erneut."
+  },
+  "verificación de seguridad": {
+    "en": "Security verification",
+    "de": "Sicherheitsprüfung"
+  },
+  "usamos cloudflare turnstile para reducir los registros automatizados.": {
+    "en": "We use Cloudflare Turnstile to reduce automated registrations.",
+    "de": "Wir verwenden Cloudflare Turnstile, um automatisierte Registrierungen zu reduzieren."
+  },
+  "verificación cloudflare turnstile": {
+    "en": "Cloudflare Turnstile verification",
+    "de": "Cloudflare-Turnstile-Prüfung"
+  },
+  "preparando la verificación…": {
+    "en": "Preparing verification…",
+    "de": "Prüfung wird vorbereitet…"
+  },
+  "verificación completada.": {
+    "en": "Verification completed.",
+    "de": "Prüfung abgeschlossen."
+  },
+  "reintentar verificación": {
+    "en": "Retry verification",
+    "de": "Prüfung wiederholen"
+  },
+  "no pudimos cargar la verificación de seguridad.": {
+    "en": "We couldn't load the security verification.",
+    "de": "Die Sicherheitsprüfung konnte nicht geladen werden."
+  },
+  "completa la verificación de seguridad antes de crear la cuenta.": {
+    "en": "Complete the security verification before creating your account.",
+    "de": "Schließe die Sicherheitsprüfung ab, bevor du dein Konto erstellst."
+  },
+  "comprobando el registro y la seguridad de tus fotos…": {
+    "en": "Checking registration and photo safety…",
+    "de": "Registrierung und Fotos werden auf Sicherheit geprüft…"
+  },
+  "la protección del registro no está disponible. inténtalo más tarde.": {
+    "en": "Registration protection is unavailable. Please try again later.",
+    "de": "Der Registrierungsschutz ist nicht verfügbar. Versuche es später erneut."
+  },
+  "completa de nuevo la verificación de seguridad. si usas una app antigua, actualízala.": {
+    "en": "Complete the security verification again. If you use an older app, update it.",
+    "de": "Wiederhole die Sicherheitsprüfung. Aktualisiere die App, falls du eine ältere Version verwendest."
+  },
+  "demasiados registros desde esta red o correo. inténtalo más tarde.": {
+    "en": "Too many registrations from this network or email address. Try again later.",
+    "de": "Zu viele Registrierungen aus diesem Netzwerk oder mit dieser E-Mail-Adresse. Versuche es später erneut."
+  },
+  "no pudimos comprobar la seguridad de las fotos. inténtalo más tarde.": {
+    "en": "We couldn't check photo safety. Please try again later.",
+    "de": "Die Sicherheit der Fotos konnte nicht geprüft werden. Versuche es später erneut."
+  },
+  "una foto contiene desnudez explícita o no pudo validarse con seguridad. elige otra foto o contacta con soporte.": {
+    "en": "A photo contains explicit nudity or could not be safely approved. Choose another photo or contact support.",
+    "de": "Ein Foto enthält explizite Nacktheit oder konnte nicht sicher freigegeben werden. Wähle ein anderes Foto oder kontaktiere den Support."
+  },
+  "has enviado demasiadas fotos para analizar. inténtalo más tarde.": {
+    "en": "You have submitted too many photos for analysis. Please try again later.",
+    "de": "Du hast zu viele Fotos zur Prüfung gesendet. Versuche es später erneut."
+  },
+  "seguridad de las fotos y del registro": {
+    "en": "Photo and registration safety",
+    "de": "Foto- und Registrierungssicherheit"
+  },
+  "las fotos nuevas del perfil y las imágenes del chat se comprueban con un detector privado de desnudez explícita. no se envían a proveedores de análisis externos ni se usan para reconocer tu identidad o estimar tu edad. la comprobación puede equivocarse; puedes elegir otra foto o contactar con soporte.": {
+    "en": "New profile photos and chat images are checked by a private explicit-nudity detector. They are not sent to external analysis providers or used to identify you or estimate your age. Checks can be wrong; you can choose another photo or contact support.",
+    "de": "Neue Profilfotos und Chatbilder werden von einem privaten Detektor auf explizite Nacktheit geprüft. Sie werden nicht an externe Analysedienste gesendet und nicht zur Identifikation oder Altersschätzung verwendet. Die Prüfung kann Fehler machen; du kannst ein anderes Foto wählen oder den Support kontaktieren."
+  },
+  "cloudflare turnstile comprueba el registro para reducir automatizaciones y puede procesar la ip y señales del navegador. no le enviamos tus fotos, contraseña, mensajes ni datos políticos o religiosos. conservamos temporalmente contadores seudonimizados de red y correo, comprobantes de seguridad y huellas de fotos aprobadas para limitar el abuso.": {
+    "en": "Cloudflare Turnstile checks registration to reduce automation and may process your IP and browser signals. We do not send it your photos, password, messages or political or religious details. We temporarily keep pseudonymized network and email counters, security proofs and approved-photo hashes to limit abuse.",
+    "de": "Cloudflare Turnstile prüft Registrierungen gegen Automatisierung und kann IP-Adresse und Browsersignale verarbeiten. Wir senden keine Fotos, Passwörter, Nachrichten oder politischen oder religiösen Angaben an Cloudflare. Zur Missbrauchsbegrenzung speichern wir vorübergehend pseudonymisierte Netzwerk- und E-Mail-Zähler, Sicherheitsnachweise und Hashwerte freigegebener Fotos."
+  },
+  "solo necesitas tu nombre, fecha de nacimiento y dos fotos. el resto es opcional.": {
+    "en": "You only need your name, date of birth and two photos. Everything else is optional.",
+    "de": "Du brauchst nur deinen Namen, dein Geburtsdatum und zwei Fotos. Alles andere ist freiwillig."
+  },
+  "un perfil completo puede ayudarte a hacer más match": {
+    "en": "A complete profile can help you get more matches",
+    "de": "Ein vollständiges Profil kann dir zu mehr Matches verhelfen"
+  },
+  "completar los pasos pendientes ayuda a que te conozcan mejor y puede aumentar tus posibilidades de hacer match.": {
+    "en": "Completing the remaining steps helps people get to know you and may improve your chances of a match.",
+    "de": "Wenn du die übrigen Schritte ausfüllst, können andere dich besser kennenlernen. Das kann deine Chancen auf ein Match erhöhen."
+  },
+  "puedes saltarlos ahora y completarlos después desde mi perfil.": {
+    "en": "You can skip them now and complete them later in My profile.",
+    "de": "Du kannst sie jetzt überspringen und später unter Mein Profil ausfüllen."
+  },
+  "añadir más datos sobre mí (opcional)": {
+    "en": "Add more about me (optional)",
+    "de": "Mehr über mich angeben (freiwillig)"
+  },
+  "¿dónde vives? (opcional)": {
+    "en": "Where do you live? (optional)",
+    "de": "Wo wohnst du? (freiwillig)"
+  },
+  "sexo (opcional)": {
+    "en": "Sex (optional)",
+    "de": "Geschlecht (freiwillig)"
+  },
+  "prefiero completarlo después": {
+    "en": "I'd rather fill this in later",
+    "de": "Ich möchte das später ausfüllen"
+  },
+  "continuar con los pasos opcionales": {
+    "en": "Continue with optional steps",
+    "de": "Mit freiwilligen Schritten fortfahren"
+  },
+  "saltar por ahora y crear mi cuenta": {
+    "en": "Skip for now and create my account",
+    "de": "Jetzt überspringen und Konto erstellen"
+  },
+  "los datos de política y religión solo se guardan con tu consentimiento.": {
+    "en": "Political and religious details are only saved with your consent.",
+    "de": "Angaben zu Politik und Religion werden nur mit deiner Einwilligung gespeichert."
+  },
+  "la política y la religión son opcionales y no necesitas compartirlas para completar tu perfil.": {
+    "en": "Politics and religion are optional. You don't need to share them to complete your profile.",
+    "de": "Politik und Religion sind freiwillig. Du musst sie nicht angeben, um dein Profil zu vervollständigen."
+  },
+  "completa los pasos pendientes": {
+    "en": "Complete the remaining steps",
+    "de": "Fülle die übrigen Schritte aus"
+  },
+  "tu perfil está incompleto": {
+    "en": "Your profile is incomplete",
+    "de": "Dein Profil ist unvollständig"
+  },
+  "completar mi perfil": {
+    "en": "Complete my profile",
+    "de": "Mein Profil vervollständigen"
+  },
+  "los datos siguen siendo opcionales. comparte solo lo que quieras.": {
+    "en": "These details are still optional. Only share what you want.",
+    "de": "Diese Angaben bleiben freiwillig. Teile nur, was du möchtest."
+  },
+  "completa tu sexo (opcional)": {
+    "en": "Add your sex (optional)",
+    "de": "Gib dein Geschlecht an (freiwillig)"
+  },
+  "escribe un nombre de entre 2 y 40 caracteres.": {
+    "en": "Enter a name between 2 and 40 characters.",
+    "de": "Gib einen Namen mit 2 bis 40 Zeichen ein."
+  },
   "idioma de la app": {
     "en": "App language",
     "de": "App-Sprache"

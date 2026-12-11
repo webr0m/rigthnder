@@ -4,6 +4,7 @@ const scryptAsync = promisify(scrypt);
 import { z } from 'zod';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
 import { clearAffiliateInvitation, recordAffiliateRegistration } from './affiliates.mjs';
+import { optionalGender, optionalCity, requireMinimalPhotos } from './profile-basics.mjs';
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 const cookieValue = (req, name) =>
   req.headers.cookie
@@ -23,6 +24,8 @@ export function mountGoogleAuth(
     validBirthdate,
     google,
     communitySchema,
+    registration,
+    photos,
     fetch: fetchImpl = fetch,
   },
 ) {
@@ -326,7 +329,7 @@ export function mountGoogleAuth(
     res.clearCookie('rigthnder_google_pending', pendingCookieOptions);
     res.json({ ok: true });
   });
-  app.post('/api/auth/google/complete', (req, res) => {
+  app.post('/api/auth/google/complete', async (req, res) => {
     const ticket = pendingTicket(req);
     const row =
       typeof ticket === 'string' &&
@@ -340,31 +343,38 @@ export function mountGoogleAuth(
           'Tu validación de Google venció. Tus datos del formulario se conservan; vuelve a validar Google para continuar.',
       });
     const p = parse(
-      z.object({
-        name: z.string().trim().min(2).max(40),
-        birthdate: validBirthdate,
-        appearance: z.enum(['light', 'dark', 'auto']).default('auto'),
-        language: z.enum(['es', 'en', 'de']).default('es'),
-        gender: z.enum(['mujer', 'hombre']),
-        city: z.string().trim().min(2).max(60),
-        terms: z.literal(true),
-        valuesConsent: z.literal(true),
-        community: communitySchema.optional(),
-        bio: z.string().trim().max(200).default(''),
-        occupation: z.string().trim().max(80).default(''),
-        lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
-        referralCode: z
-          .string()
-          .regex(/^[A-Za-z0-9_-]{22}$/)
-          .optional(),
-      }),
+      z
+        .object({
+          name: z.string().trim().min(2).max(40),
+          birthdate: validBirthdate,
+          appearance: z.enum(['light', 'dark', 'auto']).default('auto'),
+          language: z.enum(['es', 'en', 'de']).default('es'),
+          gender: optionalGender,
+          city: optionalCity,
+          terms: z.literal(true),
+          valuesConsent: z.literal(true),
+          community: communitySchema.optional(),
+          bio: z.string().trim().max(200).default(''),
+          occupation: z.string().trim().max(80).default(''),
+          lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
+          referralCode: z
+            .string()
+            .regex(/^[A-Za-z0-9_-]{22}$/)
+            .optional(),
+        })
+        .superRefine(requireMinimalPhotos),
       req.body,
     );
     const identity = JSON.parse(row.payload),
       id = randomUUID(),
       now = new Date().toISOString();
+    await registration.verify(req, identity.email);
+    await photos.check(p.community?.photos || [], { actor: 'registration:' + req.ip });
     db.exec('BEGIN IMMEDIATE');
     try {
+      // A cancellation/other process may have consumed this ticket during moderation.
+      if (!db.prepare('SELECT 1 FROM oauth_pending WHERE ticket_hash=? AND expires_at>?').get(hash(ticket), Date.now()))
+        throw Object.assign(Error('El registro con Google expiró.'), { status: 401, code: 'GOOGLE_REGISTRATION_EXPIRED' });
       db.prepare(
         `INSERT INTO users (id,email,google_sub,email_verified_at,name,birthdate,gender,city,
           values_json,interests_json,consent_at,created_at,community_json,photo,bio,occupation,
@@ -389,6 +399,7 @@ export function mountGoogleAuth(
         p.community ? p.lookingFor : 'todos',
         JSON.stringify({ appearance: p.appearance, language: p.language }),
       );
+      registration.recordAccount(req, identity.email);
       recordAffiliateRegistration(db, req, id);
       db.prepare('DELETE FROM oauth_pending WHERE ticket_hash=?').run(hash(ticket));
       db.exec('COMMIT');

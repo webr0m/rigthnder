@@ -14,6 +14,7 @@ import { mountGoogleAuth } from './google.mjs';
 import { makeCommunitySchema, mountCommunity } from './community.mjs';
 import { preserveProfilePrompts, communityWithConsent } from './profile-prompts.mjs';
 import { birthdateError } from './birthdate.mjs';
+import { optionalGender, optionalCity, requireMinimalPhotos } from './profile-basics.mjs';
 import { mountRecovery } from './recovery.mjs';
 import { createRecoveryMailer } from './mail.mjs';
 import { issueEmailVerification, mountEmailVerification } from './email-verification.mjs';
@@ -24,6 +25,9 @@ import { mountModeration } from './moderation.mjs';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
 import { appOnlyApi, iosPageOnly } from './web-access.mjs';
 import { mountAdvertica } from './advertica.mjs';
+import { createRegistrationProtection } from './registration-protection.mjs';
+import { registrationWidget } from './registration-widget.mjs';
+import { createPhotoModeration } from './photo-moderation.mjs';
 import {
   clearAffiliateInvitation,
   mountAffiliates,
@@ -62,8 +66,8 @@ const demoCommunitySchema = makeCommunitySchema(
 );
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(40),
-  gender: z.enum(['mujer', 'hombre']),
-  city: z.string().trim().min(2).max(60),
+  gender: optionalGender,
+  city: optionalCity,
   occupation: z.string().trim().max(80).default(''),
   bio: z.string().trim().max(600).default(''),
   values: z
@@ -88,6 +92,8 @@ export function createApp(db, options = {}) {
   const push = createPushService(db, options.push);
   app.locals.push = push;
   const production = options.production ?? process.env.NODE_ENV === 'production';
+  const registration = createRegistrationProtection(db, options.registrationProtection, production);
+  const photos = createPhotoModeration(db, options.photoModeration, production);
   const demoEnabled =
     options.demoEnabled ??
     (process.env.DEMO_ENABLED ? process.env.DEMO_ENABLED === 'true' : !production);
@@ -184,6 +190,7 @@ export function createApp(db, options = {}) {
   );
 
   // Reject abusive traffic before allocating/parsing its JSON body.
+  app.use(['/api/auth/register', '/api/auth/google/complete'], registration.beforeBody);
   app.use(express.json({ limit: '3mb', inflate: false }));
   app.use('/api', appOnlyApi);
   app.use('/ios', iosPageOnly);
@@ -318,6 +325,8 @@ export function createApp(db, options = {}) {
     validBirthdate,
     google: options.google,
     communitySchema,
+    registration,
+    photos,
     fetch: options.fetch,
   });
   const recoveryMailer =
@@ -339,7 +348,15 @@ export function createApp(db, options = {}) {
       googleEnabled,
       passwordRecoveryEnabled,
       emailVerificationEnabled,
+      registrationProtection: { enabled: registration.enabled, configured: registration.configured },
+      photoModeration: { required: photos.required, configured: photos.configured },
     }),
+  );
+  app.post('/api/auth/registration-challenge', (req, res) =>
+    res.json(registration.challenge(req, req.body?.email)),
+  );
+  app.get('/api/auth/registration-widget', (req, res) =>
+    registrationWidget(req, res, registration, origins),
   );
   app.post('/api/auth/demo', (_req, res) => {
     if (!demoEnabled) return res.status(403).json({ error: 'La demostración está desactivada.' });
@@ -404,33 +421,37 @@ export function createApp(db, options = {}) {
   });
   app.post('/api/auth/register', async (req, res) => {
     const data = parse(
-      z.object({
-        email: z
-          .email()
-          .max(160)
-          .transform((v) => v.toLowerCase()),
-        password: z.string().min(10).max(128),
-        rememberMe: z.boolean().default(true),
-        community: communitySchema.optional(),
-        bio: z.string().trim().max(200).default(''),
-        occupation: z.string().trim().max(80).default(''),
-        lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
-        birthdate: validBirthdate,
-        appearance: z.enum(['light', 'dark', 'auto']).default('auto'),
-        language: z.enum(['es', 'en', 'de']).default('es'),
-        terms: z.literal(true),
-        valuesConsent: z.literal(true),
-        name: z.string().trim().min(2).max(40),
-        city: z.string().trim().min(2).max(60),
-        gender: z.enum(['mujer', 'hombre']),
-        verificationFlow: z.boolean().default(false),
-        referralCode: z
-          .string()
-          .regex(/^[A-Za-z0-9_-]{22}$/)
-          .optional(),
-      }),
+      z
+        .object({
+          email: z
+            .email()
+            .max(160)
+            .transform((v) => v.toLowerCase()),
+          password: z.string().min(10).max(128),
+          rememberMe: z.boolean().default(true),
+          community: communitySchema.optional(),
+          bio: z.string().trim().max(200).default(''),
+          occupation: z.string().trim().max(80).default(''),
+          lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
+          birthdate: validBirthdate,
+          appearance: z.enum(['light', 'dark', 'auto']).default('auto'),
+          language: z.enum(['es', 'en', 'de']).default('es'),
+          terms: z.literal(true),
+          valuesConsent: z.literal(true),
+          name: z.string().trim().min(2).max(40),
+          city: optionalCity,
+          gender: optionalGender,
+          verificationFlow: z.boolean().default(false),
+          referralCode: z
+            .string()
+            .regex(/^[A-Za-z0-9_-]{22}$/)
+            .optional(),
+        })
+        .superRefine(requireMinimalPhotos),
       req.body,
     );
+    await registration.verify(req, data.email);
+    await photos.check(data.community?.photos || [], { actor: 'registration:' + req.ip });
     const salt = randomBytes(16).toString('hex'),
       key = await scryptAsync(data.password, salt, 64);
     const id = randomUUID(),
@@ -462,6 +483,7 @@ export function createApp(db, options = {}) {
         data.community ? data.lookingFor : 'todos',
         JSON.stringify({ appearance: data.appearance, language: data.language }),
       );
+      registration.recordAccount(req, data.email);
       recordAffiliateRegistration(db, req, id);
       db.exec('COMMIT');
     } catch (error) {
@@ -591,7 +613,7 @@ export function createApp(db, options = {}) {
   app.get('/api/me', auth, (req, res) =>
     res.json({ ...ownProfile(req.user), email: req.user.email, birthdate: req.user.birthdate }),
   );
-  app.put('/api/me', auth, (req, res) => {
+  app.put('/api/me', auth, async (req, res) => {
     const p = parse(profileSchema, req.body);
     const community =
       p.community && JSON.stringify(p.community) !== req.user.community_json
@@ -601,6 +623,19 @@ export function createApp(db, options = {}) {
           )
         : null;
     if (community) preserveProfilePrompts(community, JSON.parse(req.user.community_json || '{}'));
+    if (!req.user.demo)
+      await photos.check(community?.photos || [p.photo], {
+        actor: req.user.id,
+        previous: [req.user.photo, ...(JSON.parse(req.user.community_json || '{}').photos || [])],
+      });
+    // Moderation is asynchronous: recheck access and don't overwrite a newer edit.
+    const latest = getUser(req.user.id);
+    assertAccountAccess(latest);
+    if (!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?').get(req.sessionHash, Date.now()))
+      return res.status(401).json({ error: 'Inicia sesión para continuar.' });
+    if (['community_json', 'photo', 'name', 'gender', 'city', 'occupation', 'bio', 'values_json',
+      'interests_json', 'intention', 'looking_for', 'prompt', 'answer'].some((key) => latest[key] !== req.user[key]))
+      return res.status(409).json({ error: 'Tu perfil cambió. Actualiza la pantalla antes de guardar.' });
     db.prepare(
       `UPDATE users SET name=?,gender=?,city=?,occupation=?,bio=?,values_json=?,interests_json=?,intention=?,looking_for=?,prompt=?,answer=?,photo=?,community_json=? WHERE id=?`,
     ).run(
@@ -891,6 +926,12 @@ export function createApp(db, options = {}) {
     communitySchema,
     demoCommunitySchema,
     photoSchema,
+    photos,
+    revalidate: (req) => {
+      assertAccountAccess(getUser(req.user.id));
+      if (!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?').get(req.sessionHash, Date.now()))
+        throw Object.assign(Error('Inicia sesión para continuar.'), { status: 401 });
+    },
   });
   mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMatch, push });
   mountReferences(app, db, { auth, parse, accessibleTarget, accessibleMatch });
@@ -922,6 +963,7 @@ export function createApp(db, options = {}) {
     );
   }
   app.use((error, _req, res, _next) => {
+    if (error.retryAfter) res.set('Retry-After', String(error.retryAfter));
     if (error.type === 'encoding.unsupported')
       return res.status(415).json({ error: 'Envía el contenido JSON sin comprimir.' });
     if (error.type === 'entity.parse.failed')
@@ -929,10 +971,15 @@ export function createApp(db, options = {}) {
     if (error.type === 'entity.too.large')
       return res.status(413).json({ error: 'El archivo es demasiado grande.' });
     const status = error.status || 500;
-    if (status >= 500) console.error('Error del servidor:', error.message);
+    if (status >= 500 && !['PHOTO_MODERATION_UNAVAILABLE', 'REGISTRATION_SECURITY_UNAVAILABLE'].includes(error.code))
+      console.error('Error del servidor:', error.message);
     res.status(status).json({
-      error: status >= 500 ? 'No pudimos completar la solicitud. Intenta de nuevo.' : error.message,
-      ...(['EMAIL_VERIFICATION_REQUIRED', 'ACCOUNT_RESTRICTED'].includes(error.code)
+      error: status >= 500 && !['PHOTO_MODERATION_UNAVAILABLE', 'REGISTRATION_SECURITY_UNAVAILABLE'].includes(error.code)
+        ? 'No pudimos completar la solicitud. Intenta de nuevo.' : error.message,
+      ...(['EMAIL_VERIFICATION_REQUIRED', 'ACCOUNT_RESTRICTED', 'PHOTO_REJECTED',
+        'PHOTO_MODERATION_UNAVAILABLE', 'REGISTRATION_SECURITY_UNAVAILABLE',
+        'REGISTRATION_CAPTCHA_REQUIRED', 'REGISTRATION_RATE_LIMITED', 'PHOTO_RATE_LIMITED',
+        'GOOGLE_REGISTRATION_EXPIRED'].includes(error.code)
         ? { code: error.code }
         : {}),
     });

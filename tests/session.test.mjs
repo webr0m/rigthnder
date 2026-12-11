@@ -81,7 +81,9 @@ test('remembered login survives server restart; temporary login, expiry and revo
   let db, server, base;
   async function start() {
     db = openDatabase(join(directory, 'app.sqlite'));
-    server = createApp(db, { demoEnabled: true, production: true }).listen(0, '127.0.0.1');
+    server = createApp(db, {
+      demoEnabled: true, production: true, registrationProtection: { enabled: false },
+    }).listen(0, '127.0.0.1');
     await once(server, 'listening');
     base = `http://127.0.0.1:${server.address().port}/api`;
   }

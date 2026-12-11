@@ -5,6 +5,8 @@ import { Button } from './Shared';
 import { birthdateError, birthdateBounds } from '../server/birthdate.mjs';
 import { registrationDrafts } from './onboarding-store';
 import { mergedWatching } from './watching.mjs';
+import { requiredProfileError, onboardingProfile } from './onboarding-profile.mjs';
+import RegistrationCaptcha from './RegistrationCaptcha';
 
 export async function compressPhoto(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -69,12 +71,7 @@ export function Chips({ label, choices, value, onChange, multiple = false }) {
 }
 export function Tags({ label, suggestions, value, onChange }) {
   const [search, setSearch] = useState('');
-  const keyOf = (v) =>
-    v
-      .trim()
-      .normalize('NFKC')
-      .toLocaleLowerCase('es')
-      .replace(/\s+/g, ' ');
+  const keyOf = (v) => v.trim().normalize('NFKC').toLocaleLowerCase('es').replace(/\s+/g, ' ');
   const searchKey = keyOf(search);
   const alreadyAdded = value.some((item) => keyOf(item) === searchKey);
   const canAdd = !!search.trim() && !alreadyAdded && value.length < 12;
@@ -162,7 +159,7 @@ const empty = {
   faith: '',
   denomination: '',
   children: '',
-  languages: [{ language: 'Español', level: 'Nativo' }],
+  languages: [],
   countries: [],
   countryCount: 0,
   sensitiveConsent: false,
@@ -179,7 +176,12 @@ export default function Onboarding({
   busy,
   initialStep = 1,
   referralCode = '',
+  registrationEmail = '',
+  registrationProtection = false,
 }) {
+  const [registrationProof, setRegistrationProof] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [website, setWebsite] = useState('');
   const restored = !user && initialData?.identity?.email === identity?.email ? initialData : null;
   const [step, setStep] = useState(restored?.step || initialStep),
     [error, setError] = useState(''),
@@ -254,41 +256,40 @@ export default function Onboarding({
   }
   async function submit(e) {
     e.preventDefault();
+    if (busy || uploading || renewing) return;
     setError('');
-    if (!['hombre', 'mujer'].includes(draft.gender)) {
+    const validation = requiredProfileError(draft, c, terms, consent);
+    if (validation) {
       setStep(1);
-      return setError('Elige Hombre o Mujer en Sexo.');
+      if (validation.field === 'birthdate') setBirthError(validation.message);
+      document.getElementById(validation.field)?.focus();
+      return setError(validation.message);
     }
-    if (step === 1) {
-      const birthError = birthdateError(draft.birthdate);
-      setBirthError(birthError);
-      if (birthError) {
-        document.getElementById('birthdate')?.focus();
-        return;
-      }
-      if (c.photos.length < 2)
-        return setError('Añade al menos dos fotos propias antes de continuar.');
-    }
-    if (step < 3) {
+    const skip = e.nativeEvent.submitter?.value === 'skip';
+    if (!skip && step < 3) {
       setStep(step + 1);
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
-    if (!terms || !consent) return setError('Confirma las condiciones del perfil para continuar.');
+    if (!user && registrationProtection && !registrationProof)
+      return setError('Completa la verificación de seguridad antes de crear la cuenta.');
     try {
       await onSave({
-        ...draft,
-        community: { ...c, nationalities: c.nationalities.filter(Boolean) },
-        terms,
-        valuesConsent: consent,
+        ...onboardingProfile(draft, c, terms, consent),
+        ...(!user ? { registrationProof, website } : {}),
       });
     } catch (e) {
+      if (!user && registrationProtection) {
+        setRegistrationProof(null);
+        setCaptchaReset((value) => value + 1);
+      }
+      if (e.code === 'PHOTO_REJECTED') setStep(1);
       if (e.code === 'GOOGLE_REGISTRATION_EXPIRED') setNeedsGoogle(true);
       setError(e.message);
     }
   }
   return (
-    <form className="wizard form" onSubmit={submit}>
+    <form className={'wizard form' + (!user ? ' wizard-registration' : '')} onSubmit={submit}>
       <div className="wizard-progress">
         <button
           type="button"
@@ -314,13 +315,24 @@ export default function Onboarding({
         <p>
           {t(
             [
-              'Fotos reales y una bio que no dé sueño.',
+              'Solo necesitas tu nombre, fecha de nacimiento y dos fotos. El resto es opcional.',
               'Así te encuentra la gente que ve y lee lo mismo que tú.',
               'Lo que importa antes del primer café. Comparte solo lo que quieras.',
             ][step - 1],
           )}
         </p>
       </div>
+      {!user && (
+        <aside className="onboarding-boost">
+          <strong>{t('Un perfil completo puede ayudarte a hacer más match')}</strong>
+          <p>
+            {t(
+              'Completar los pasos pendientes ayuda a que te conozcan mejor y puede aumentar tus posibilidades de hacer match.',
+            )}
+          </p>
+          <small>{t('Puedes saltarlos ahora y completarlos después desde Mi perfil.')}</small>
+        </aside>
+      )}
       {step === 1 && (
         <>
           <div>
@@ -389,6 +401,7 @@ export default function Onboarding({
           <label>
             {t('Nombre')}
             <input
+              id="name"
               required
               minLength={2}
               maxLength={40}
@@ -432,153 +445,150 @@ export default function Onboarding({
               </small>
             )}
           </label>
-          <label>
-            {t('¿Dónde vives?')}
-            <select
-              value={abroad ? 'abroad' : 'chile'}
-              onChange={(e) =>
-                update('region', e.target.value === 'abroad' ? 'Fuera de Chile' : '')
-              }
-            >
-              <option value="chile">{t('En Chile')}</option>
-              <option value="abroad">{t('En el extranjero')}</option>
-            </select>
-          </label>
-          <div className={abroad ? 'residence-city' : 'form-row'}>
-            {!abroad && (
+          <details className="onboarding-optional" open={user ? true : undefined}>
+            <summary>{t('Añadir más datos sobre mí (opcional)')}</summary>
+            <div className="onboarding-optional-fields">
               <label>
-                {t('Región')}
-                <select value={c.region} onChange={(e) => update('region', e.target.value)}>
-                  <option value="">{t('Seleccionar')}</option>
-                  {[
-                    'Arica y Parinacota',
-                    'Tarapacá',
-                    'Antofagasta',
-                    'Atacama',
-                    'Coquimbo',
-                    'Valparaíso',
-                    'Metropolitana',
-                    'O’Higgins',
-                    'Maule',
-                    'Ñuble',
-                    'Biobío',
-                    'La Araucanía',
-                    'Los Ríos',
-                    'Los Lagos',
-                    'Aysén',
-                    'Magallanes',
-                  ].map((v) => (
-                    <option key={v} value={v}>
-                      {t(v)}
-                    </option>
-                  ))}
+                {t('¿Dónde vives? (opcional)')}
+                <select
+                  value={abroad ? 'abroad' : 'chile'}
+                  onChange={(e) =>
+                    update('region', e.target.value === 'abroad' ? 'Fuera de Chile' : '')
+                  }
+                >
+                  <option value="chile">{t('En Chile')}</option>
+                  <option value="abroad">{t('En el extranjero')}</option>
                 </select>
               </label>
-            )}
-            <label>
-              {t('Ciudad')}
-              <input
-                required
-                minLength={2}
-                maxLength={60}
-                value={draft.city}
-                onChange={(e) => field('city', e.target.value)}
-                placeholder={abroad ? t('Ej.: Madrid, Buenos Aires, Berlín…') : t('Tu ciudad')}
-                autoComplete="address-level2"
-              />
-              {abroad && (
-                <small className="hint">
-                  {t('Escribe la ciudad donde vives, en cualquier país.')}
-                </small>
-              )}
-            </label>
-          </div>
-          {c.nationalities.map((v, i) => (
-            <label key={i}>
-              {i ? t('Segunda nacionalidad') : t('Nacionalidad (opcional)')}
-              <input
-                value={v}
-                maxLength={60}
-                onChange={(e) =>
+              <div className={abroad ? 'residence-city' : 'form-row'}>
+                {!abroad && (
+                  <label>
+                    {t('Región')}
+                    <select value={c.region} onChange={(e) => update('region', e.target.value)}>
+                      <option value="">{t('Seleccionar')}</option>
+                      {[
+                        'Arica y Parinacota',
+                        'Tarapacá',
+                        'Antofagasta',
+                        'Atacama',
+                        'Coquimbo',
+                        'Valparaíso',
+                        'Metropolitana',
+                        'O’Higgins',
+                        'Maule',
+                        'Ñuble',
+                        'Biobío',
+                        'La Araucanía',
+                        'Los Ríos',
+                        'Los Lagos',
+                        'Aysén',
+                        'Magallanes',
+                      ].map((v) => (
+                        <option key={v} value={v}>
+                          {t(v)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  {t('Ciudad')}
+                  <input
+                    maxLength={60}
+                    value={draft.city}
+                    onChange={(e) => field('city', e.target.value)}
+                    placeholder={abroad ? t('Ej.: Madrid, Buenos Aires, Berlín…') : t('Tu ciudad')}
+                    autoComplete="address-level2"
+                  />
+                  {abroad && (
+                    <small className="hint">
+                      {t('Escribe la ciudad donde vives, en cualquier país.')}
+                    </small>
+                  )}
+                </label>
+              </div>
+              {c.nationalities.map((v, i) => (
+                <label key={i}>
+                  {i ? t('Segunda nacionalidad') : t('Nacionalidad (opcional)')}
+                  <input
+                    value={v}
+                    maxLength={60}
+                    onChange={(e) =>
+                      update(
+                        'nationalities',
+                        c.nationalities.map((n, j) => (j === i ? e.target.value : n)),
+                      )
+                    }
+                  />
+                </label>
+              ))}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() =>
                   update(
                     'nationalities',
-                    c.nationalities.map((n, j) => (j === i ? e.target.value : n)),
+                    c.nationalities.length === 1
+                      ? [...c.nationalities, '']
+                      : c.nationalities.slice(0, 1),
                   )
                 }
+              >
+                {c.nationalities.length === 1
+                  ? t('+ Tengo doble nacionalidad')
+                  : t('Quitar segunda nacionalidad')}
+              </button>
+              <div className="form-row">
+                <label>
+                  {t('Sexo (opcional)')}
+                  <select value={draft.gender} onChange={(e) => field('gender', e.target.value)}>
+                    <option value="">{t('Prefiero completarlo después')}</option>
+                    <option value="mujer">{t('Mujer')}</option>
+                    <option value="hombre">{t('Hombre')}</option>
+                  </select>
+                </label>
+                <label>
+                  {t('Quiero conocer')}
+                  <select
+                    value={draft.lookingFor}
+                    onChange={(e) => field('lookingFor', e.target.value)}
+                  >
+                    <option value="todos">{t('Todas las personas')}</option>
+                    <option value="mujer">{t('Mujeres')}</option>
+                    <option value="hombre">{t('Hombres')}</option>
+                  </select>
+                </label>
+              </div>
+              <Chips
+                label={t('¿ESTUDIAS O TRABAJAS?')}
+                choices={['Trabajo', 'Estudio', 'Ambos', 'Emprendo']}
+                value={c.workMode}
+                onChange={(v) => update('workMode', v)}
               />
-            </label>
-          ))}
-          <button
-            type="button"
-            className="text-link"
-            onClick={() =>
-              update(
-                'nationalities',
-                c.nationalities.length === 1
-                  ? [...c.nationalities, '']
-                  : c.nationalities.slice(0, 1),
-              )
-            }
-          >
-            {c.nationalities.length === 1
-              ? t('+ Tengo doble nacionalidad')
-              : t('Quitar segunda nacionalidad')}
-          </button>
-          <div className="form-row">
-            <label>
-              {t('Sexo')}
-              <select
-                required
-                value={draft.gender}
-                onChange={(e) => field('gender', e.target.value)}
-              >
-                <option value="" disabled>
-                  {t('Elige una opción')}
-                </option>
-                <option value="mujer">{t('Mujer')}</option>
-                <option value="hombre">{t('Hombre')}</option>
-              </select>
-            </label>
-            <label>
-              {t('Quiero conocer')}
-              <select
-                value={draft.lookingFor}
-                onChange={(e) => field('lookingFor', e.target.value)}
-              >
-                <option value="todos">{t('Todas las personas')}</option>
-                <option value="mujer">{t('Mujeres')}</option>
-                <option value="hombre">{t('Hombres')}</option>
-              </select>
-            </label>
-          </div>
-          <Chips
-            label={t('¿ESTUDIAS O TRABAJAS?')}
-            choices={['Trabajo', 'Estudio', 'Ambos', 'Emprendo']}
-            value={c.workMode}
-            onChange={(v) => update('workMode', v)}
-          />
-          <label>
-            {t('Qué haces y dónde')}
-            <input
-              maxLength={80}
-              value={draft.occupation}
-              onChange={(e) => field('occupation', e.target.value)}
-              placeholder={t('Lo que haces, en tus palabras')}
-            />
-          </label>
-          <label>
-            {t('Bio ')}
-            <span className="character-count">{draft.bio.length}/200</span>
-            <textarea
-              maxLength={200}
-              rows={3}
-              value={draft.bio}
-              onChange={(e) => field('bio', e.target.value)}
-              placeholder={t(
-                'Algo que te defina en dos líneas. Prohibido poner ‘me gusta viajar’.',
-              )}
-            />
-          </label>
+              <label>
+                {t('Qué haces y dónde')}
+                <input
+                  maxLength={80}
+                  value={draft.occupation}
+                  onChange={(e) => field('occupation', e.target.value)}
+                  placeholder={t('Lo que haces, en tus palabras')}
+                />
+              </label>
+              <label>
+                {t('Bio ')}
+                <span className="character-count">{draft.bio.length}/200</span>
+                <textarea
+                  maxLength={200}
+                  rows={3}
+                  value={draft.bio}
+                  onChange={(e) => field('bio', e.target.value)}
+                  placeholder={t(
+                    'Algo que te defina en dos líneas. Prohibido poner ‘me gusta viajar’.',
+                  )}
+                />
+              </label>
+            </div>
+          </details>
         </>
       )}
       {step === 2 && (
@@ -819,38 +829,49 @@ export default function Onboarding({
               />
             </label>
           )}
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={c.sensitiveConsent}
-              onChange={(e) =>
-                setC((p) =>
-                  e.target.checked
-                    ? { ...p, sensitiveConsent: true }
-                    : {
-                        ...p,
-                        sensitiveConsent: false,
-                        streamers: [],
-                        authors: [],
-                        artists: [],
-                        debate: '',
-                        creators: [],
-                        years: '',
-                        current: '',
-                        faith: '',
-                        denomination: '',
-                        partyStance: '',
-                        party: '',
-                      },
-                )
-              }
-            />
-            <span>
-              {t(
-                'Quiero mostrar los datos de política y religión que elegí y usarlos para encontrar coincidencias. Al desmarcar, se eliminan los referentes y los datos de política y religión de este formulario. No se envían a anunciantes.',
-              )}
-            </span>
-          </label>
+          <p className="hint">
+            {t(
+              'La política y la religión son opcionales y no necesitas compartirlas para completar tu perfil.',
+            )}
+          </p>
+        </>
+      )}
+      {(step === 1 || step === 3) && (
+        <>
+          {step === 3 && (
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={c.sensitiveConsent}
+                onChange={(e) =>
+                  setC((p) =>
+                    e.target.checked
+                      ? { ...p, sensitiveConsent: true }
+                      : {
+                          ...p,
+                          sensitiveConsent: false,
+                          streamers: [],
+                          authors: [],
+                          artists: [],
+                          debate: '',
+                          creators: [],
+                          years: '',
+                          current: '',
+                          faith: '',
+                          denomination: '',
+                          partyStance: '',
+                          party: '',
+                        },
+                  )
+                }
+              />
+              <span>
+                {t(
+                  'Quiero mostrar los datos de política y religión que elegí y usarlos para encontrar coincidencias. Al desmarcar, se eliminan los referentes y los datos de política y religión de este formulario. No se envían a anunciantes.',
+                )}
+              </span>
+            </label>
+          )}
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -882,6 +903,32 @@ export default function Onboarding({
             </span>
           </label>
         </>
+      )}
+      {!user && (
+        <div className="registration-honeypot" aria-hidden="true">
+          <label>
+            Website
+            <input
+              name="profile_website"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              autoComplete="off"
+              tabIndex={-1}
+            />
+          </label>
+        </div>
+      )}
+      {!user && registrationProtection && (
+        <RegistrationCaptcha
+          email={identity?.email || registrationEmail}
+          onChange={setRegistrationProof}
+          resetKey={captchaReset}
+        />
+      )}
+      {busy && !user && (
+        <p role="status" className="hint">
+          {t('Comprobando el registro y la seguridad de tus fotos…')}
+        </p>
       )}
       {error && (
         <p className="form-error" role="alert">
@@ -916,17 +963,32 @@ export default function Onboarding({
         </div>
       )}
       <div className="wizard-footer">
-        <Button disabled={busy || uploading}>
+        <Button disabled={busy || uploading || renewing}>
           {busy ? (
             <LoaderCircle className="spin" size={18} />
           ) : step < 3 ? (
-            t('SIGUIENTE')
+            t(user ? 'SIGUIENTE' : 'CONTINUAR CON LOS PASOS OPCIONALES')
           ) : user ? (
             t('GUARDAR MI PERFIL')
           ) : (
             t('ENTRAR A LA COMUNIDAD')
           )}
         </Button>
+        {!user && (
+          <button
+            type="submit"
+            value="skip"
+            className="text-link wizard-skip"
+            disabled={busy || uploading || renewing}
+          >
+            {t('Saltar por ahora y crear mi cuenta')}
+          </button>
+        )}
+        {!user && step < 3 && (
+          <small className="hint wizard-skip-hint">
+            {t('Los datos de política y religión solo se guardan con tu consentimiento.')}
+          </small>
+        )}
       </div>
     </form>
   );

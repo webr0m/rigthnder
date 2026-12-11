@@ -20,6 +20,7 @@ test('affiliates credit only new accounts, preserve the first valid link and cou
   const server = createApp(db, {
     demoEnabled: true,
     production: true,
+    registrationProtection: { enabled: false },
     recoveryMailer: {
       async sendVerification({ email, token }) {
         messages.set(email, token);

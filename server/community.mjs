@@ -171,6 +171,8 @@ export function mountCommunity(
     communitySchema,
     demoCommunitySchema,
     photoSchema,
+    photos,
+    revalidate,
   },
 ) {
   const any = (id) => db.prepare('SELECT * FROM users WHERE id=?').get(id);
@@ -233,8 +235,7 @@ export function mountCommunity(
       lastMessage: last
         ? {
             kind: last.kind,
-            text:
-              last.kind === 'image' ? '📷 Foto' : last.kind === 'audio' ? '🎙 Audio' : last.text,
+            text: last.kind === 'image' ? '📷 Foto' : last.kind === 'audio' ? '🎙 Audio' : last.text,
             createdAt: last.created_at,
             senderId: last.sender_id,
           }
@@ -252,13 +253,22 @@ export function mountCommunity(
           .get(m.id, req.user.id) || null,
     };
   }
-  app.put('/api/me/community', auth, (req, res) => {
+  app.put('/api/me/community', auth, async (req, res) => {
     const previous = JSON.parse(req.user.community_json || '{}');
     const p = parse(
       req.user.demo ? demoCommunitySchema : communitySchema,
       communityWithConsent(req.body, previous),
     );
     preserveProfilePrompts(p, previous);
+    if (!req.user.demo)
+      await photos.check(p.photos, {
+        actor: req.user.id,
+        previous: [req.user.photo, ...(previous.photos || [])],
+      });
+    revalidate(req);
+    const latest = any(req.user.id);
+    if (latest.community_json !== req.user.community_json || latest.photo !== req.user.photo)
+      return res.status(409).json({ error: 'Tu perfil cambió. Actualiza la pantalla antes de guardar.' });
     db.prepare('UPDATE users SET community_json=?,photo=? WHERE id=?').run(
       JSON.stringify(p),
       p.photos[0],
@@ -344,6 +354,8 @@ export function mountCommunity(
     if (f.mode === 'near')
       rows = rows.filter(
         (p) =>
+          !!me.city.trim() &&
+          !!p.city.trim() &&
           p.city.toLowerCase() === me.city.toLowerCase() &&
           (p.community?.region === 'Fuera de Chile') ===
             (me.community?.region === 'Fuera de Chile'),
@@ -431,7 +443,7 @@ export function mountCommunity(
     ).run(m.id, req.user.id, Number(archived), incoming, Date.now());
     res.json({ ok: true });
   });
-  app.post('/api/conversations/:id/messages', auth, (req, res) => {
+  app.post('/api/conversations/:id/messages', auth, async (req, res) => {
     const m = accessibleMatch(req, req.params.id);
     const p = parse(
       z.object({
@@ -463,6 +475,11 @@ export function mountCommunity(
     }
     if (tooManyMessages(req.user.id))
       return res.status(429).json({ error: 'Demasiados mensajes. Espera un momento.' });
+    if (p.kind === 'image' && !req.user.demo) {
+      await photos.check([p.text], { actor: req.user.id });
+      revalidate(req);
+      accessibleMatch(req, req.params.id);
+    }
     db.prepare(
       'INSERT INTO messages (id,match_id,sender_id,text,created_at,kind) VALUES (?,?,?,?,?,?)',
     ).run(randomUUID(), m.id, req.user.id, p.text.trim(), Date.now(), p.kind);

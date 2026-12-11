@@ -258,7 +258,7 @@ export function BetaAccount({
           {t('Cómo me ven')}
         </Button>
       </div>
-      <section className="beta-panel completeness">
+      <section className={'beta-panel completeness' + (next ? ' needs-completion' : '')}>
         <b>
           {t('Tu perfil está al ')}
           {percent}%
@@ -272,6 +272,13 @@ export function BetaAccount({
               : 'Tu perfil está completo. Puedes actualizarlo cuando quieras.',
           )}
         </small>
+        {next && (
+          <p className="completion-match-message">
+            {t(
+              'Completar los pasos pendientes ayuda a que te conozcan mejor y puede aumentar tus posibilidades de hacer match.',
+            )}
+          </p>
+        )}
         {next && (
           <button
             className="text-link completion-next"

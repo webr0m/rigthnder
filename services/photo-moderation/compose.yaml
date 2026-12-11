@@ -1,0 +1,18 @@
+services:
+  photo-moderation:
+    build: .
+    environment:
+      PHOTO_MODERATION_TOKEN: ${PHOTO_MODERATION_TOKEN:?Set a private token}
+    ports:
+      - '127.0.0.1:8181:8181'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 100
+    mem_limit: 1g
+    cpus: 2
+    restart: unless-stopped
+    networks: [moderation-private]
+networks:
+  moderation-private:
+    internal: true

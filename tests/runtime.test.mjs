@@ -36,6 +36,7 @@ test('deployable Node bundle starts without node_modules and serves existing aut
         GOOGLE_CLIENT_ID: '',
         GOOGLE_CLIENT_SECRET: '',
         MAIL_TRANSPORT: '',
+        REGISTRATION_PROTECTION_ENABLED: 'false',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

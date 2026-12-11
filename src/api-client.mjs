@@ -11,6 +11,11 @@ export function createApiClient({
 }) {
   const failure = () => new Error(translate('No pudimos conectar con el servidor.'));
   return async function api(path, options = {}) {
+    const { timeoutMs: requestedTimeout, ...requestOptions } = options;
+    const deadline =
+      Number.isFinite(requestedTimeout) && requestedTimeout > 0 && requestedTimeout <= 60000
+        ? requestedTimeout
+        : timeoutMs;
     const bearer = sessions.getToken(),
       started = generation();
     let response, result;
@@ -23,7 +28,7 @@ export function createApiClient({
         (async () => {
           const response = await send(baseUrl + '/api' + path, {
             credentials: native ? 'omit' : 'include',
-            ...options,
+            ...requestOptions,
             headers: {
               ...(options.body ? { 'Content-Type': 'application/json' } : {}),
               ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}),
@@ -41,7 +46,7 @@ export function createApiClient({
           }
           return [response, result];
         })(),
-        timeoutMs,
+        deadline,
         translate(
           'El servidor está tardando demasiado. Comprueba tu conexión y vuelve a intentarlo.',
         ),
