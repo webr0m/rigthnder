@@ -33,3 +33,17 @@ test('timeouts cover a stalled response body as well as the initial HTTP request
   // The caller has already failed closed; no late JSON can resume its work.
   assert.equal(aborted, true);
 });
+
+test('provider availability failures are distinguished from authentication or protocol errors', async () => {
+  for (const status of [408, 429, 500, 503])
+    await assert.rejects(securityJson(async () => new Response('{}', { status }), 'https://private.test', {}), {
+      securityFailure: 'unavailable',
+    });
+  for (const status of [301, 400, 401, 403])
+    await assert.rejects(securityJson(async () => new Response('{}', { status }), 'https://private.test', {}), {
+      securityFailure: 'invalid-response',
+    });
+  await assert.rejects(securityJson(async () => { throw Error('network'); }, 'https://private.test', {}), {
+    securityFailure: 'unavailable',
+  });
+});

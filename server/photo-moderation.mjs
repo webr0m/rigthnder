@@ -8,6 +8,12 @@ export function createPhotoModeration(db, config = {}, production = false) {
   const endpoint = config.url ?? process.env.PHOTO_MODERATION_URL ?? '';
   const token = config.token ?? process.env.PHOTO_MODERATION_TOKEN ?? '';
   const required = securityFlag(config.required ?? process.env.PHOTO_MODERATION_REQUIRED, production);
+  // A home-hosted detector may be offline. Only registration can opt out of
+  // availability errors; explicit rejections, invalid responses and quotas remain enforced.
+  const registrationFailOpen = securityFlag(
+    config.registrationFailOpen ?? process.env.PHOTO_MODERATION_REGISTRATION_FAIL_OPEN,
+    true,
+  );
   const policy = config.policy ?? process.env.PHOTO_MODERATION_POLICY ?? 'nudity-v1';
   const send = config.fetch || globalThis.fetch;
   const now = config.now || Date.now;
@@ -17,7 +23,11 @@ export function createPhotoModeration(db, config = {}, production = false) {
   db.prepare('INSERT OR IGNORE INTO security_secrets VALUES (?,?)').run('photo-hmac', randomBytes(32).toString('hex'));
   const secret = db.prepare('SELECT value FROM security_secrets WHERE name=?').get('photo-hmac').value;
   db.prepare('DELETE FROM photo_moderation_cache WHERE expires_at<=?').run(now());
-  const unavailable = () => failure(503, 'PHOTO_MODERATION_UNAVAILABLE', 'No pudimos comprobar la seguridad de las fotos. Inténtalo más tarde.');
+  const unavailable = (registrationFallback = false) =>
+    Object.assign(
+      failure(503, 'PHOTO_MODERATION_UNAVAILABLE', 'No pudimos comprobar la seguridad de las fotos. Inténtalo más tarde.'),
+      { registrationFallback },
+    );
   if (endpoint) {
     const url = new URL(endpoint);
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.hash)
@@ -29,7 +39,6 @@ export function createPhotoModeration(db, config = {}, production = false) {
     const candidates = [...new Set(photos.filter((photo) => photo && !previous.includes(photo)))];
     if (!candidates.length) return;
     if (!endpoint && !required) return;
-    if (!endpoint || token.length < 32) throw unavailable();
     if (candidates.length > 6) throw failure(400, 'PHOTO_INVALID', 'Puedes enviar hasta seis fotos.');
     db.prepare('DELETE FROM photo_moderation_cache WHERE expires_at<=?').run(now());
     db.prepare('DELETE FROM registration_limits WHERE expires_at<=?').run(now());
@@ -44,6 +53,7 @@ export function createPhotoModeration(db, config = {}, production = false) {
       "SELECT 1 FROM photo_moderation_cache WHERE photo_hash=? AND policy=? AND verdict='approved' AND expires_at>?",
     ).get(item.id, policy, now()));
     if (!pending.length) return;
+    if (!endpoint || token.length < 32) throw unavailable(true);
     const window = 60 * 60_000;
     const key = createHmac('sha256', secret).update('photo:' + actor + ':' + Math.floor(now() / window)).digest('hex');
     db.exec('BEGIN IMMEDIATE');
@@ -65,8 +75,8 @@ export function createPhotoModeration(db, config = {}, production = false) {
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ policy, photos: pending }),
       }, config.timeoutMs ?? 10000);
-    } catch {
-      throw unavailable();
+    } catch (cause) {
+      throw unavailable(cause?.securityFailure === 'unavailable');
     }
     if (!result || result.policy !== policy || !Array.isArray(result.results) || result.results.length !== pending.length)
       throw unavailable();
@@ -87,5 +97,23 @@ export function createPhotoModeration(db, config = {}, production = false) {
       SELECT rowid FROM photo_moderation_cache ORDER BY expires_at DESC LIMIT -1 OFFSET 10000
     )`).run();
   }
-  return { check, required, configured: !!(endpoint && token.length >= 32) };
+  let nextOutageWarning = 0;
+  async function checkRegistration(images, options) {
+    try {
+      await check(images, options);
+      return { checked: true };
+    } catch (error) {
+      if (!registrationFailOpen || error.code !== 'PHOTO_MODERATION_UNAVAILABLE' ||
+        error.registrationFallback !== true) throw error;
+      if (now() >= nextOutageWarning) {
+        nextOutageWarning = now() + 60_000;
+        (config.warn || console.warn)(
+          'OnlyFachos: detector de fotos no disponible; registro permitido sin análisis.',
+        );
+      }
+      // Not an approval: never populate the approval cache for an unchecked photo.
+      return { checked: false };
+    }
+  }
+  return { check, checkRegistration, required, registrationFailOpen, configured: !!(endpoint && token.length >= 32) };
 }

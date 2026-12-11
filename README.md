@@ -54,8 +54,10 @@ El MVP ya incluye un panel privado de moderación en `/moderation`, con estados 
 
 El registro nuevo incluye Cloudflare Turnstile y límites persistentes; las fotos
 nuevas se analizan en un servicio privado. **Antes de desplegar en producción,
-configura las claves y el detector**: sin ellos no se aceptan altas o imágenes
-nuevas. [Configuración y alcance](docs/SEGURIDAD-REGISTRO-FOTOS.md).
+configura las claves de Turnstile**. El detector privado puede ejecutarse en un
+mini PC: sus caídas no impiden registrarse por defecto, pero nunca cuentan como
+una aprobación de fotos. Las ediciones de fotos y las imágenes de chat mantienen
+el control obligatorio. [Configuración y alcance](docs/SEGURIDAD-REGISTRO-FOTOS.md).
 
 ```sh
 pnpm check

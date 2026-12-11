@@ -1,6 +1,10 @@
 # Protección del registro y de las fotos
 
-Implementación local: **no está desplegada ni configurada en el servidor público**.
+Backend preparado para Namecheap, **todavía sin activar en la aplicación pública**.
+Detector instalado por SSH en el mini PC Windows el 11 de diciembre de 2026:
+entorno Python aislado, tarea al arrancar con S4U y privilegios limitados,
+escucha en loopback y prueba real con una foto inocua aprobada; acceso anónimo
+rechazado con HTTP 401. Pendiente el enlace HTTPS autenticado con Namecheap.
 No se han enviado fotos reales de usuarios a ningún proveedor.
 
 ## Qué protege
@@ -18,12 +22,22 @@ No se han enviado fotos reales de usuarios a ningún proveedor.
   directamente en cabeceras de IP enviadas por el cliente.
 - Campo trampa no visible. El CAPTCHA no sustituye la verificación del correo,
   los controles de edad ni las denuncias y bloqueos existentes.
-- Las fotos nuevas de registro, edición de perfil e imágenes del chat se revisan
-  en el servicio privado **antes de guardarlas**. La comprobación del chat vuelve
+- Las fotos nuevas de registro se analizan si el servicio está disponible; las
+  de edición de perfil e imágenes del chat requieren análisis antes de guardarlas.
+  La comprobación del chat vuelve
   a verificar sesión, bloqueos y acceso después de analizar la imagen.
-- Si el detector no está disponible o responde de forma incompleta, no se acepta
-  una imagen nueva. Una caída no impide editar texto conservando las fotos
-  actuales ni iniciar sesión con una cuenta existente.
+- Por decisión del titular, una caída del detector **no impide crear una cuenta**
+  por correo ni Google (`PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true`, valor
+  predeterminado). Se conserva la validación del archivo, Turnstile y las cuotas.
+  Las fotos de ese registro se guardan sin análisis, nunca se marcan como aprobadas
+  ni entran en la caché. No hay una cola de reanálisis automático.
+- Un resultado explícito `rejected` o `review` sigue bloqueando la foto.
+  Respuestas inválidas, errores de autenticación y cuotas agotadas tampoco se
+  omiten. Solo se toleran ausencia de configuración, errores de conexión,
+  interrupciones, timeout, saturación HTTP 408/429 y errores HTTP 5xx.
+- La edición de fotos y las imágenes nuevas del chat mantienen el control
+  obligatorio durante una caída. El texto con fotos actuales y el inicio de
+  sesión de cuentas existentes siguen funcionando.
 
 Los umbrales por red pueden afectar a redes compartidas. Ajusta
 `REGISTRATION_ACCOUNTS_DAILY` y `REGISTRATION_ATTEMPTS_HOURLY` según tráfico real;
@@ -93,6 +107,7 @@ PHOTO_MODERATION_URL=http://127.0.0.1:8181/v1/moderate
 PHOTO_MODERATION_TOKEN=el_mismo_secreto_privado
 PHOTO_MODERATION_POLICY=nudity-v1
 PHOTO_MODERATION_REQUIRED=true
+PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true
 PHOTO_MODERATION_REQUESTS_HOURLY=60
 ```
 
@@ -103,7 +118,30 @@ móvil ni poner el token en JavaScript del navegador.
 
 Un hosting compartido de cPanel puede no permitir Docker, ONNX o un proceso
 persistente adicional. En ese caso hace falta un VPS/servidor privado para el
-detector. No desplegar el backend nuevo hasta que este servicio esté operativo.
+detector. También puede ejecutarse nativamente en Windows con Python 3.13 en un
+entorno virtual aislado, escuchando solo en `127.0.0.1:8181`, con arranque automático
+y un túnel HTTPS autenticado hacia el backend. No hace falta contratar otro VPS
+si se usa un mini PC propio. No se deben modificar los servicios o túneles ajenos.
+
+### Mini PC Windows por SSH
+
+Copiar `server.py`, `policy.py`, `requirements.txt`, `Install-Windows.ps1` y
+`windows-run.ps1` a una carpeta privada nueva del usuario de servicio. Con Python
+3.13 instalado, ejecutar `Install-Windows.ps1` desde una sesión autorizada. Crea
+un entorno `.venv` independiente y una tarea `OnlyFachos-PhotoModeration`, con
+inicio al arrancar, usuario sin elevación y sin almacenar su contraseña.
+`private-config.json` contiene un token aleatorio generado en el mini PC y tiene
+permisos solo para el usuario y SYSTEM: nunca incluirlo en Git ni en un paquete.
+ONNX necesita un runtime Microsoft Visual C++ x64 reciente. El instalador
+comprueba su carga antes de registrar la tarea. Si falla, actualizar desde el
+redistribuible oficial firmado por Microsoft, sin reiniciar automáticamente
+el equipo ni sustituir DLL manualmente.
+
+El servidor escucha exclusivamente en `127.0.0.1:8181`. Comprobar `/health` con
+`Authorization: Bearer TOKEN` y una foto inocua antes de enlazar Namecheap. Para
+el acceso entre máquinas, configurar un túnel HTTPS autenticado y restringido al
+backend sin cambiar las rutas existentes de otros servicios. Copiar el token al
+entorno privado de Node sin imprimirlo en comandos o logs.
 
 El contenedor se ejecuta sin privilegios, con sistema de archivos de solo
 lectura, 1 GB de memoria y dos CPU como límites iniciales. Revisar rendimiento
@@ -158,6 +196,7 @@ Ningún CAPTCHA garantiza eliminar todos los bots.
   inocua; las pruebas de rechazo usan respuestas simuladas, no material explícito.
 
 Desarrollo local sin claves utiliza las opciones desactivadas de desarrollo.
-En producción ambas protecciones son obligatorias por defecto. Las opciones
-`false` existen para pruebas aisladas y mantenimiento controlado, no son una
-configuración recomendada para un registro público.
+En producción Turnstile sigue siendo obligatorio. El detector requiere
+aprobación para nuevas imágenes de perfil/chat; únicamente las altas pueden
+continuar cuando no está disponible. Para exigir también el detector en el alta,
+configurar `PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=false`.

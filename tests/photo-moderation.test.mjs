@@ -17,6 +17,7 @@ const profile = {
 function detectorConfig(state) {
   return {
     url: 'http://127.0.0.1:8181/v1/moderate', token: 'private-moderation-token-'.repeat(2), required: true,
+    warn: () => { state.warnings = (state.warnings || 0) + 1; },
     fetch: async (url, options) => {
       state.calls = (state.calls || 0) + 1;
       assert.equal(url, 'http://127.0.0.1:8181/v1/moderate');
@@ -157,6 +158,69 @@ test('Google registration cannot bypass private photo moderation', async (t) => 
   const result = await request('/auth/google/complete', { ...profile, ticket, community: { photos: [safe, flaggedFixture] } });
   assert.equal(result.status, 422);
   assert.equal(db.prepare('SELECT count(*) AS n FROM oauth_pending').get().n, 1);
+});
+
+test('detector downtime permits both email and Google signup without caching a false approval', async (t) => {
+  const { db, state, request } = await fixture(t);
+  state.unavailable = true;
+  const emailResult = await request('/auth/register', {
+    ...profile, email: 'offline-email@example.test', community: { photos: [safe, safe] },
+  });
+  assert.equal(emailResult.status, 201);
+  const { createHash } = await import('node:crypto');
+  const ticket = 'f'.repeat(64);
+  db.prepare('INSERT INTO oauth_pending VALUES (?,?,?)').run(
+    createHash('sha256').update(ticket).digest('hex'),
+    JSON.stringify({ sub: 'offline-google', email: 'offline-google@example.test' }), Date.now() + 60000,
+  );
+  assert.equal((await request('/auth/google/complete', {
+    ...profile, ticket, community: { photos: [safe, safe] },
+  })).status, 201);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM users WHERE seed=0').get().n, 2);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM photo_moderation_cache').get().n, 0);
+  assert.equal(state.warnings, 1);
+  state.unavailable = false;
+  assert.equal((await request('/auth/register', {
+    ...profile, email: 'online-rejected@example.test', community: { photos: [safe, flaggedFixture] },
+  })).status, 422);
+});
+
+test('registration fallback covers outages and timeouts, not malformed answers, denials or quotas', async (t) => {
+  const db = openDatabase(':memory:');
+  t.after(() => db.close());
+  for (const fetch of [
+    async () => { throw Error('connection refused'); },
+    async () => new Response('{}', { status: 503 }),
+    async () => new Response('{}', { status: 429 }),
+    () => new Promise(() => {}),
+  ]) {
+    const service = createPhotoModeration(db, { ...detectorConfig({}), fetch, timeoutMs: 10 });
+    assert.deepEqual(await service.checkRegistration([safe]), { checked: false });
+    await assert.rejects(service.check([safe]), { status: 503 });
+  }
+  for (const fetch of [
+    async () => new Response('{}', { status: 401 }),
+    async () => new Response('{}', { status: 403 }),
+    async () => new Response('{invalid'),
+    async () => Response.json({ policy: 'nudity-v1', results: [] }),
+    async () => new Response('x'.repeat(20000)),
+  ]) {
+    const service = createPhotoModeration(db, { ...detectorConfig({}), fetch });
+    await assert.rejects(service.checkRegistration([safe]), { status: 503 });
+  }
+  const absent = createPhotoModeration(db, { url: '', required: true, warn: () => {} });
+  assert.deepEqual(await absent.checkRegistration([safe]), { checked: false });
+  await assert.rejects(absent.checkRegistration(['not-an-image']), { status: 400 });
+  const strict = createPhotoModeration(db, {
+    ...detectorConfig({ unavailable: true }), registrationFailOpen: false,
+  });
+  await assert.rejects(strict.checkRegistration([safe]), { status: 503 });
+  const limited = createPhotoModeration(db, {
+    ...detectorConfig({ unavailable: true }), requestsHourly: 1,
+  });
+  await limited.checkRegistration([safe], { actor: 'outage-budget' });
+  await assert.rejects(limited.checkRegistration([safe], { actor: 'outage-budget' }), { status: 429 });
+  assert.equal(db.prepare('SELECT count(*) AS n FROM photo_moderation_cache').get().n, 0);
 });
 
 test('a logout while an image is being analyzed cannot publish a late chat attachment', async (t) => {

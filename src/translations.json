@@ -1,4 +1,8 @@
 {
+  "si el detector no está disponible durante el registro, puedes crear tu cuenta y tus fotos se guardan sin ese análisis automático. esto no significa que hayan sido aprobadas.": {
+    "en": "If the detector is unavailable during registration, you can create your account and your photos are saved without that automated analysis. This does not mean they have been approved.",
+    "de": "Wenn der Detektor bei der Registrierung nicht verfügbar ist, kannst du dein Konto erstellen. Deine Fotos werden ohne diese automatische Analyse gespeichert. Das bedeutet nicht, dass sie freigegeben wurden."
+  },
   "la verificación venció o no pudo completarse. reinténtala.": {
     "en": "Verification expired or could not be completed. Please retry.",
     "de": "Die Prüfung ist abgelaufen oder konnte nicht abgeschlossen werden. Bitte versuche es erneut."

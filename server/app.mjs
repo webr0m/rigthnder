@@ -349,7 +349,11 @@ export function createApp(db, options = {}) {
       passwordRecoveryEnabled,
       emailVerificationEnabled,
       registrationProtection: { enabled: registration.enabled, configured: registration.configured },
-      photoModeration: { required: photos.required, configured: photos.configured },
+      photoModeration: {
+        required: photos.required,
+        configured: photos.configured,
+        registrationFailOpen: photos.registrationFailOpen,
+      },
     }),
   );
   app.post('/api/auth/registration-challenge', (req, res) =>
@@ -451,7 +455,7 @@ export function createApp(db, options = {}) {
       req.body,
     );
     await registration.verify(req, data.email);
-    await photos.check(data.community?.photos || [], { actor: 'registration:' + req.ip });
+    await photos.checkRegistration(data.community?.photos || [], { actor: 'registration:' + req.ip });
     const salt = randomBytes(16).toString('hex'),
       key = await scryptAsync(data.password, salt, 64);
     const id = randomUUID(),

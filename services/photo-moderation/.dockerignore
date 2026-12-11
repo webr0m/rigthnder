@@ -3,3 +3,6 @@ __pycache__/
 .env
 .env.*
 test_*.py
+.venv/
+private-config.json
+*.log

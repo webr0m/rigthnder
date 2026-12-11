@@ -1,15 +1,35 @@
+const serviceFailure = (message, kind) =>
+  Object.assign(Error(message), { securityFailure: kind });
+
 export async function securityJson(send, url, options, timeoutMs = 8000, maxBytes = 16384) {
   const controller = new AbortController();
   let timer;
   const work = (async () => {
-    const response = await send(url, { ...options, redirect: 'error', signal: controller.signal });
-    if (!response.ok) throw Error('Security service unavailable');
+    let response;
+    try {
+      response = await send(url, { ...options, redirect: 'error', signal: controller.signal });
+    } catch {
+      throw serviceFailure('Security service unavailable', 'unavailable');
+    }
+    if (!response.ok)
+      throw serviceFailure(
+        'Security service unavailable',
+        response.status >= 500 || [408, 429].includes(response.status)
+          ? 'unavailable'
+          : 'invalid-response',
+      );
     const chunks = [];
     let length = 0;
     const reader = response.body.getReader();
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        let chunk;
+        try {
+          chunk = await reader.read();
+        } catch {
+          throw serviceFailure('Security response interrupted', 'unavailable');
+        }
+        const { done, value } = chunk;
         if (done) break;
         length += value.byteLength;
         if (length > maxBytes) throw Error('Security response too large');
@@ -27,7 +47,7 @@ export async function securityJson(send, url, options, timeoutMs = 8000, maxByte
       new Promise((_, reject) => {
         timer = setTimeout(() => {
           controller.abort();
-          reject(Error('Security service timeout'));
+          reject(serviceFailure('Security service timeout', 'unavailable'));
         }, timeoutMs);
       }),
     ]);

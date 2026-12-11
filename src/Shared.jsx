@@ -275,6 +275,11 @@ function Legal({ type }) {
         </p>
         <p>
           {t(
+            'Si el detector no está disponible durante el registro, puedes crear tu cuenta y tus fotos se guardan sin ese análisis automático. Esto no significa que hayan sido aprobadas.',
+          )}
+        </p>
+        <p>
+          {t(
             'Cloudflare Turnstile comprueba el registro para reducir automatizaciones y puede procesar la IP y señales del navegador. No le enviamos tus fotos, contraseña, mensajes ni datos políticos o religiosos. Conservamos temporalmente contadores seudonimizados de red y correo, comprobantes de seguridad y huellas de fotos aprobadas para limitar el abuso.',
           )}
         </p>

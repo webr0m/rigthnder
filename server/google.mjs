@@ -369,7 +369,7 @@ export function mountGoogleAuth(
       id = randomUUID(),
       now = new Date().toISOString();
     await registration.verify(req, identity.email);
-    await photos.check(p.community?.photos || [], { actor: 'registration:' + req.ip });
+    await photos.checkRegistration(p.community?.photos || [], { actor: 'registration:' + req.ip });
     db.exec('BEGIN IMMEDIATE');
     try {
       // A cancellation/other process may have consumed this ticket during moderation.

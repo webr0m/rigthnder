@@ -22,3 +22,5 @@ ios/App/build/
 .DS_Store
 __pycache__/
 *.pyc
+services/photo-moderation/.venv/
+services/photo-moderation/private-config.json

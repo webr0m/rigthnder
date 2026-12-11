@@ -18,6 +18,7 @@ await cp(resolve('scripts/moderation.mjs'), resolve(output, 'scripts/moderation.
 await mkdir(resolve(output, 'services/photo-moderation'), { recursive: true });
 for (const item of [
   'server.py', 'policy.py', 'requirements.txt', 'Dockerfile', 'compose.yaml', '.dockerignore',
+  'Install-Windows.ps1', 'windows-run.ps1',
 ])
   await cp(
     resolve('services/photo-moderation', item),
@@ -64,6 +65,7 @@ REGISTRATION_ATTEMPTS_HOURLY=20
 PHOTO_MODERATION_URL=
 PHOTO_MODERATION_TOKEN=
 PHOTO_MODERATION_REQUIRED=true
+PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true
 PHOTO_MODERATION_POLICY=nudity-v1
 PHOTO_MODERATION_REQUESTS_HOURLY=60
 MAIL_TRANSPORT=
@@ -82,6 +84,6 @@ await writeFile(
     `This archive contains application files only. It deliberately does not include the live .env or SQLite database.\n` +
     `For an upgrade, back up the current app and database, replace server/, server-build/, dist/, app.cjs, package.json and scripts/moderation.mjs, preserve .env and the database, run npm install, then restart the existing Passenger app.\n` +
     `Do not upload .env.example over the live .env. It is only a reference for a fresh installation.\n` +
-    `Before exposing registration, configure Turnstile keys/allowed hostnames and deploy the separate private photo-moderation service. Production rejects new registrations or image uploads if these services are unavailable. Service sources and docs/SEGURIDAD-REGISTRO-FOTOS.md are included; copying them does not start the private service. Never copy the moderation token or Turnstile secret to the client bundle.\n`,
+    `Before exposing registration, configure Turnstile keys/allowed hostnames. PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true allows signup during private-detector outages, without recording an image approval. Explicit rejected/review verdicts, malformed answers and upload limits still block. Profile/chat image uploads fail closed. Service sources and docs/SEGURIDAD-REGISTRO-FOTOS.md are included; copying them does not start the private service. Never copy the moderation token or Turnstile secret to the client bundle.\n`,
 );
 console.log(output);
