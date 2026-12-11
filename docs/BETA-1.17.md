@@ -36,6 +36,9 @@
   incluyendo Turnstile y la presentación obligatoria. Se verificaron IDs reales
   de AdMob, permiso AD_ID, notificaciones, FCM, plugins nativos, mapa de R8 y
   ausencia del código de prueba push.
+- APK de QA firmado con la clave debug local instalado en emulador Android 36;
+  `MainActivity` aparece como actividad reanudada y la app llega a la pantalla de
+  acceso sin crash. Esa firma es únicamente para QA y no es aceptable para Play.
 - Artefacto local:
   `.deploy/play-production-code10022/OnlyFachos-10022-unsigned.aab`
   (11.143.884 bytes, SHA-256
