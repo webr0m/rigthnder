@@ -8,8 +8,8 @@ android {
         applicationId "com.rigthnder.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode project.hasProperty('onlyfachosVersionCode') ? Integer.parseInt(project.property('onlyfachosVersionCode').toString()) : 10021
-        versionName "1.0.0-beta.1.16"
+        versionCode project.hasProperty('onlyfachosVersionCode') ? Integer.parseInt(project.property('onlyfachosVersionCode').toString()) : 10022
+        versionName "1.0.0-beta.1.17"
         buildConfigField "boolean", "ONLYFACHOS_NATIVE_QA", project.hasProperty('onlyfachosTestSigning') ? "true" : "false"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

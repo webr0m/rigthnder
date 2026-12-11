@@ -104,6 +104,7 @@ test('remembered login survives server restart; temporary login, expiry and revo
     await start();
     const account = {
       name: 'Persistente',
+      bio: 'Siempre termino lo que empiezo.',
       email: 'session@example.com',
       password: 'OnlyFachos-test-2026',
       birthdate: '1998-04-15',

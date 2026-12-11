@@ -30,6 +30,7 @@ async function account(name) {
   return (
     await req('/auth/register', null, {
       name,
+      bio: 'Me gusta descubrir historias nuevas.',
       email: name + '@example.com',
       password: 'Beta-test-2026!',
       birthdate: '1996-03-10',
@@ -47,6 +48,7 @@ const image =
 test('registration retains appearance and language through login and settings updates', async () => {
   const data = {
     name: 'LocaleBeta',
+    bio: 'Me gusta descubrir historias nuevas.',
     email: 'locale@example.com',
     password: 'Locale-test-2026!',
     birthdate: '1996-03-10',

@@ -89,6 +89,7 @@ test('references preserve old data, persist, enforce privacy and moderation, rem
   async function account(name) {
     const r = await req('/auth/register', null, {
       name,
+      bio: 'Mi sentido del humor.',
       email: name + '@example.test',
       password: 'OnlyFachos-references-2026!',
       birthdate: '1995-01-01',

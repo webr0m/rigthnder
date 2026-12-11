@@ -6,6 +6,7 @@ import { createApp } from '../server/app.mjs';
 
 const profile = {
   name: 'Invited user',
+  bio: 'Me gusta conocer ideas nuevas.',
   birthdate: '1995-01-01',
   gender: 'hombre',
   city: 'Santiago',

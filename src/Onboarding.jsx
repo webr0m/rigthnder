@@ -7,6 +7,7 @@ import { registrationDrafts } from './onboarding-store';
 import { mergedWatching } from './watching.mjs';
 import { requiredProfileError, onboardingProfile } from './onboarding-profile.mjs';
 import RegistrationCaptcha from './RegistrationCaptcha';
+import { INTRODUCTION_MAX_LENGTH } from '../server/profile-introduction.mjs';
 
 export async function compressPhoto(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -258,7 +259,7 @@ export default function Onboarding({
     e.preventDefault();
     if (busy || uploading || renewing) return;
     setError('');
-    const validation = requiredProfileError(draft, c, terms, consent);
+    const validation = requiredProfileError(draft, c, terms, consent, !user);
     if (validation) {
       setStep(1);
       if (validation.field === 'birthdate') setBirthError(validation.message);
@@ -315,7 +316,7 @@ export default function Onboarding({
         <p>
           {t(
             [
-              'Solo necesitas tu nombre, fecha de nacimiento y dos fotos. El resto es opcional.',
+              'Solo necesitas tu nombre, fecha de nacimiento, dos fotos y contar qué te hace diferente. El resto es opcional.',
               'Así te encuentra la gente que ve y lee lo mismo que tú.',
               'Lo que importa antes del primer café. Comparte solo lo que quieras.',
             ][step - 1],
@@ -445,6 +446,29 @@ export default function Onboarding({
               </small>
             )}
           </label>
+          <label>
+            {t('¿Qué te hace diferente?')}
+            <span className="character-count">
+              {draft.bio.length}/{INTRODUCTION_MAX_LENGTH}
+            </span>
+            <textarea
+              id="bio"
+              required={!user}
+              maxLength={INTRODUCTION_MAX_LENGTH}
+              rows={3}
+              value={draft.bio}
+              onChange={(e) => field('bio', e.target.value)}
+              placeholder={t('Cuenta algo auténtico sobre ti, en tus palabras.')}
+              aria-describedby="introduction-hint"
+            />
+            <small id="introduction-hint" className="hint">
+              {t(
+                user
+                  ? 'Esta respuesta se muestra como tu presentación en el perfil.'
+                  : 'Obligatorio para crear tu cuenta. Se muestra como tu presentación en el perfil.',
+              )}
+            </small>
+          </label>
           <details className="onboarding-optional" open={user ? true : undefined}>
             <summary>{t('Añadir más datos sobre mí (opcional)')}</summary>
             <div className="onboarding-optional-fields">
@@ -572,19 +596,6 @@ export default function Onboarding({
                   value={draft.occupation}
                   onChange={(e) => field('occupation', e.target.value)}
                   placeholder={t('Lo que haces, en tus palabras')}
-                />
-              </label>
-              <label>
-                {t('Bio ')}
-                <span className="character-count">{draft.bio.length}/200</span>
-                <textarea
-                  maxLength={200}
-                  rows={3}
-                  value={draft.bio}
-                  onChange={(e) => field('bio', e.target.value)}
-                  placeholder={t(
-                    'Algo que te defina en dos líneas. Prohibido poner ‘me gusta viajar’.',
-                  )}
                 />
               </label>
             </div>

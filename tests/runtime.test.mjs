@@ -63,6 +63,7 @@ test('deployable Node bundle starts without node_modules and serves existing aut
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         name: 'Bundle Fixture',
+        bio: 'Mi curiosidad por aprender.',
         email: 'bundle@example.com',
         password: 'Bundle-fixture-2026!',
         birthdate: '1995-01-01',

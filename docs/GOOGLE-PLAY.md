@@ -1,5 +1,19 @@
 # OnlyFachos en Google Play
 
+## Actualización 10022 · beta 1.17 · preparación del 11 de diciembre de 2026
+
+Se confirmó en Play Console que `10021` está **disponible en prueba abierta al
+100 %** desde el 2 de diciembre; producción sigue inactiva. Se prepara `10022`
+para actualizar ese mismo canal, sin cambiar países ni verificadores, con el
+registro simplificado, Turnstile y «¿Qué te hace diferente?» obligatoria.
+
+La firma está bloqueada: no aparece la clave de carga original en el proyecto
+(incluidas carpetas ocultas y 38 ZIP), en la ubicación privada documentada ni
+en el mini PC. No se genera una clave sustituta ni se inicia su restablecimiento
+sin autorización específica. El AAB sin firmar no puede subirse a Play.
+
+## Referencia histórica · envío de 10021
+
 Paquete Android: `com.rigthnder.app`, target SDK 36. **10021 / `1.0.0-beta.1.16` enviado a revisión del canal abierto el 2 de diciembre de 2026 a las 23:03 de Chile** (envío 17, lanzamiento completo solicitado al 100%), con icono oficial instalado y las fases 1–7 en la interfaz compartida Android/PWA iOS. Sustituye el envío 16 de 10020, cuya revisión se reinició y figura cancelada. La disponibilidad depende de Google; la versión anterior publicada es `10019`. [Estado y validación actuales](BETA-1.16.md). API: `https://onlyfachos.webrom.cc`. Incluye AdMob con IDs propios, anuncios no personalizados y FCM; no hay compras ni suscripciones. `10009` usaba anuncios de prueba y `10008` excluía el SDK publicitario. Se actualizaron Anuncios, ID publicitario y Seguridad de datos con identificadores, IP/ubicación aproximada inferida por el SDK, interacciones y diagnósticos; publicidad/medición/prevención de fraude, además de los tokens FCM para funcionalidad de notificaciones. No se recoge GPS ni se comparten perfiles políticos, religión o conversaciones con anunciantes.
 
 Referencia del proveedor: [datos del Google Mobile Ads SDK](https://developers.google.com/admob/android/privacy/play-data-disclosure). Las nuevas compilaciones deben reflejar su configuración efectiva, aun usando anuncios de prueba.

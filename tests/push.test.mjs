@@ -88,6 +88,7 @@ test('real message/date push is private, honors preferences, follows the current
     (
       await req('/auth/register', null, {
         name,
+        bio: 'Mi curiosidad por aprender.',
         email: name + '@example.com',
         password: 'Push-fixture-2026!',
         birthdate: '1995-01-01',

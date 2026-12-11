@@ -1,10 +1,18 @@
 # Registro simplificado
 
+La pregunta obligatoria «¿Qué te hace diferente?» está implementada localmente,
+pendiente de publicar. El despliegue del 11 de diciembre indicado al final
+corresponde al registro anterior, sin esa nueva obligación.
+
 ## Recorrido
 
 - Después del acceso por correo/contraseña o Google, el perfil pide únicamente
-  nombre, fecha de nacimiento y las dos fotos propias que ya exigía la app.
-- Ciudad, sexo, bio, trabajo y preferencias se agrupan en un desplegable opcional.
+  nombre, fecha de nacimiento, dos fotos propias y **«¿Qué te hace diferente?»**.
+- La respuesta es obligatoria, admite entre 1 y 200 caracteres sin contar los
+  espacios exteriores y se guarda como la presentación (`bio`) ya existente.
+  Se valida también en el servidor, para altas por correo y Google; no puede
+  omitirse al saltar los pasos opcionales. No se exige a cuentas existentes.
+- Ciudad, sexo, trabajo y preferencias se agrupan en un desplegable opcional.
   Los otros dos pasos también son opcionales.
 - Al pie de todos los pasos de creación aparece **«Saltar por ahora y crear mi
   cuenta»**. Guarda los datos ya completados y permite terminar sin recorrer los

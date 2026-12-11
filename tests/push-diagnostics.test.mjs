@@ -35,6 +35,7 @@ test('push self-test is authenticated, current-device-only, rate limited and rec
     (
       await request('/auth/register', null, {
         name,
+        bio: 'Mi curiosidad por aprender.',
         email: name + '@example.com',
         password: 'Fixture-password-2026',
         birthdate: '1990-01-01',

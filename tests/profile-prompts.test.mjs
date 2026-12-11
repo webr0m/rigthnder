@@ -103,6 +103,7 @@ test('HTTP persistence preserves prompts from older clients, supports deletion a
   }
   const account = await request('/auth/register', {
     name: 'Preguntas QA',
+    bio: 'Siempre hago preguntas.',
     email: 'prompts@example.test',
     password: 'OnlyFachos-test-2026',
     birthdate: '1995-01-01',

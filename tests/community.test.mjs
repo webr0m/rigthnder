@@ -31,6 +31,7 @@ async function account(name) {
   return (
     await req('/auth/register', null, {
       name,
+      bio: 'Siempre tengo una historia que contar.',
       email: name + '@example.com',
       password: 'Community-test-2026',
       birthdate: '1997-02-12',

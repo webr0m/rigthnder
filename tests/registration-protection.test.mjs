@@ -11,6 +11,7 @@ import { createRegistrationProtection, canonicalRegistrationEmail } from '../ser
 import { captchaMessage } from '../src/registration-captcha.mjs';
 
 const account = {
+  bio: 'Mi curiosidad por aprender.',
   name: 'Protected account', birthdate: '1995-01-01', gender: 'mujer', city: 'Santiago',
   password: 'Protected-registration-2026!', terms: true, valuesConsent: true,
 };
@@ -105,6 +106,21 @@ test('parallel reuse is stopped locally even before Cloudflare converges on rede
     f.request('/api/auth/register', { ...account, email, registrationProof })));
   assert.deepEqual(results.map((response) => response.status).sort(), [201, 403]);
   assert.equal(f.state.calls, 1);
+});
+
+test('an empty introduction is rejected before consuming the CAPTCHA proof', async (t) => {
+  const f = await fixture(t);
+  const email = 'introduction-before-captcha@example.test';
+  const registrationProof = await f.proof(email);
+  const missing = await f.request('/api/auth/register', {
+    ...account, bio: ' \n ', email, registrationProof,
+  });
+  assert.equal(missing.status, 400);
+  assert.match((await missing.json()).error, /Qué te hace diferente/);
+  assert.equal(f.state.calls, 0);
+  assert.equal((await f.request('/api/auth/register', {
+    ...account, email, registrationProof,
+  })).status, 201);
 });
 
 test('invalid tickets still consume the persistent per-email attempt budget', async (t) => {

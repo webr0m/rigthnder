@@ -87,6 +87,7 @@ async function fixture(t) {
 function registration(email = 'person@example.com') {
   return {
     name: 'Person',
+    bio: 'Mi curiosidad por aprender.',
     email,
     password: 'OnlyFachos-test-2026',
     birthdate: '1998-04-15',

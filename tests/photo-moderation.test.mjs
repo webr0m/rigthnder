@@ -11,6 +11,7 @@ const image = (name) => 'data:image/jpeg;base64,' +
 const safe = image('cafe');
 const flaggedFixture = image('coast'); // Benign fixture: tests mock the verdict, never use unsafe photos.
 const profile = {
+  bio: 'Mi curiosidad por aprender.',
   name: 'Photo fixture', birthdate: '1995-01-01', gender: 'mujer', city: 'Santiago',
   password: 'Photo-moderation-2026!', terms: true, valuesConsent: true,
 };

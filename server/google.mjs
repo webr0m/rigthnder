@@ -4,7 +4,12 @@ const scryptAsync = promisify(scrypt);
 import { z } from 'zod';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
 import { clearAffiliateInvitation, recordAffiliateRegistration } from './affiliates.mjs';
-import { optionalGender, optionalCity, requireMinimalPhotos } from './profile-basics.mjs';
+import {
+  optionalGender,
+  optionalCity,
+  requireMinimalPhotos,
+  registrationBio,
+} from './profile-basics.mjs';
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 const cookieValue = (req, name) =>
   req.headers.cookie
@@ -354,7 +359,7 @@ export function mountGoogleAuth(
           terms: z.literal(true),
           valuesConsent: z.literal(true),
           community: communitySchema.optional(),
-          bio: z.string().trim().max(200).default(''),
+          bio: registrationBio,
           occupation: z.string().trim().max(80).default(''),
           lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
           referralCode: z
@@ -394,7 +399,7 @@ export function mountGoogleAuth(
         now,
         JSON.stringify(p.community || {}),
         p.community?.photos[0] ?? '',
-        p.community ? p.bio : '',
+        p.bio,
         p.community ? p.occupation : '',
         p.community ? p.lookingFor : 'todos',
         JSON.stringify({ appearance: p.appearance, language: p.language }),

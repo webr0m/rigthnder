@@ -28,6 +28,7 @@ for (const initiator of ['mujer', 'hombre']) {
     async function account(gender) {
       const result = await req('/auth/register', null, {
         name: gender,
+        bio: 'Mis ganas de compartir un café.',
         email: gender + '@example.com',
         password: 'Reciprocal-test-2026',
         birthdate: '2000-01-01',
@@ -43,6 +44,7 @@ for (const initiator of ['mujer', 'hombre']) {
       b = await account(initiator === 'mujer' ? 'hombre' : 'mujer');
     const unsupported = await req('/auth/register', null, {
       name: 'Test',
+      bio: 'Mis ganas de compartir un café.',
       email: 'unsupported@example.com',
       password: 'Reciprocal-test-2026',
       birthdate: '2000-01-01',

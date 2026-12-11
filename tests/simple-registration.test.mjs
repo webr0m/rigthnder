@@ -14,6 +14,7 @@ const image = (name) =>
 const photos = [image('cafe'), image('coast')];
 const basic = {
   name: 'Perfil sencillo',
+  bio: '  Mi curiosidad por aprender y escuchar.  ',
   birthdate: '1995-01-01',
   community: { photos },
   terms: true,
@@ -53,13 +54,13 @@ test('minimal email registration, login and later editing preserve unknown optio
   const { user, token } = created.data;
   assert.equal(user.city, '');
   assert.equal(user.gender, '');
-  assert.equal(user.bio, '');
+  assert.equal(user.bio, basic.bio.trim());
   assert.equal(user.occupation, '');
   assert.deepEqual(user.community.photos, photos);
   assert.deepEqual(user.community.languages, []);
   assert.equal(user.community.sensitiveConsent, false);
-  assert.equal(profileCompletion(user).percent, 20);
-  assert.equal(profileCompletion({ ...user, intention: 'Conocer personas' }).percent, 20);
+  assert.equal(profileCompletion(user).percent, 30);
+  assert.equal(profileCompletion({ ...user, intention: 'Conocer personas' }).percent, 30);
   assert.equal(db.prepare('SELECT city,gender FROM users WHERE id=?').get(user.id).gender, '');
   assert.equal((await request('/auth/login', credentials)).status, 200);
   const saved = await request('/me', { ...user, bio: 'Puedo completarlo después.' }, token, 'PUT');
@@ -83,9 +84,15 @@ test('minimal email registration, login and later editing preserve unknown optio
 });
 
 test('skipping optional steps cannot bypass age, photos, identity, consent or field validation', async (t) => {
-  const { request } = await fixture(t);
+  const { request, db } = await fixture(t);
   for (const invalid of [
     { name: '' },
+    { bio: undefined },
+    { bio: null },
+    { bio: '' },
+    { bio: ' \t\n ' },
+    { bio: 'a'.repeat(201) },
+    { bio: 42 },
     { birthdate: '2020-01-01' },
     { birthdate: '1995-02-30' },
     { community: { photos: photos.slice(0, 1) } },
@@ -105,6 +112,7 @@ test('skipping optional steps cannot bypass age, photos, identity, consent or fi
     });
     assert.equal(response.status, 400, JSON.stringify(Object.keys(invalid)));
   }
+  assert.equal(db.prepare('SELECT count(*) AS n FROM users WHERE seed=0').get().n, 0);
 });
 
 test('minimal Google registration accepts omitted city and sex without inventing profile data', async (t) => {
@@ -120,15 +128,22 @@ test('minimal Google registration accepts omitted city and sex without inventing
     { community: { photos: photos.slice(0, 1) } },
     { birthdate: '2020-01-01' },
     { valuesConsent: false },
+    { bio: undefined },
+    { bio: '' },
+    { bio: ' \t\n' },
+    { bio: 'a'.repeat(201) },
   ])
     assert.equal(
       (await request('/auth/google/complete', { ...basic, ticket, ...invalid })).status,
       400,
     );
+  assert.equal(db.prepare('SELECT count(*) AS n FROM users WHERE seed=0').get().n, 0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM oauth_pending').get().n, 1);
   const result = await request('/auth/google/complete', { ...basic, ticket });
   assert.equal(result.status, 201);
   assert.equal(result.data.user.city, '');
   assert.equal(result.data.user.gender, '');
+  assert.equal(result.data.user.bio, basic.bio.trim());
   assert.deepEqual(result.data.user.community.photos, photos);
   assert.deepEqual(result.data.user.community.languages, []);
   assert.equal(result.data.user.emailVerified, true);
@@ -156,7 +171,10 @@ test('unknown cities never count as nearby or satisfy a specified sex filter', a
 });
 
 test('the skip payload keeps safe optional answers but never publishes sensitive answers without consent', () => {
-  const draft = { name: ' Persona ', birthdate: '1995-01-01', gender: '', city: '' };
+  const draft = {
+    name: ' Persona ', birthdate: '1995-01-01', gender: '', city: '',
+    bio: '  Lo que me hace diferente.  ',
+  };
   const community = {
     photos,
     nationalities: [''],
@@ -172,6 +190,7 @@ test('the skip payload keeps safe optional answers but never publishes sensitive
   assert.equal(requiredProfileError(draft, community, true, true), null);
   const data = onboardingProfile(draft, community, true, true);
   assert.equal(data.name, 'Persona');
+  assert.equal(data.bio, 'Lo que me hace diferente.');
   assert.equal(data.gender, '');
   assert.equal(data.city, '');
   assert.deepEqual(data.community.languages, []);
@@ -193,4 +212,28 @@ test('the skip payload keeps safe optional answers but never publishes sensitive
   );
   assert.equal(requiredProfileError(draft, { photos: [] }, true, true).field, 'photos');
   assert.equal(requiredProfileError(draft, community, false, true).field, 'consent');
+  for (const bio of [undefined, null, '', ' \n', 'a'.repeat(201)])
+    assert.equal(requiredProfileError({ ...draft, bio }, community, true, true).field, 'bio');
+  assert.equal(requiredProfileError({ ...draft, bio: '' }, community, true, true, false), null);
+});
+
+test('the required introduction is retained for full-format clients and is not imposed on existing accounts', async (t) => {
+  const { db, request } = await fixture(t);
+  const body = {
+    ...basic, community: undefined, gender: 'hombre', city: 'Santiago',
+    email: 'full-introduction@example.test', password: 'Introduction-test-2026!',
+  };
+  assert.equal((await request('/auth/register', { ...body, bio: undefined })).status, 400);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM users WHERE seed=0').get().n, 0);
+  const created = await request('/auth/register', body);
+  assert.equal(created.status, 201);
+  assert.equal(created.data.user.bio, basic.bio.trim());
+  // A historical profile with no biography remains editable after the change.
+  db.prepare("UPDATE users SET bio='' WHERE id=?").run(created.data.user.id);
+  const existing = await request('/me', null, created.data.token);
+  const saved = await request('/me', {
+    ...existing.data, occupation: 'Nuevo trabajo',
+  }, created.data.token, 'PUT');
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.bio, '');
 });

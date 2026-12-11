@@ -17,7 +17,7 @@ test('web browsers cannot register, sign in or use an old session to access the 
     method: body ? 'POST' : 'GET', redirect: 'manual',
     headers: { 'Content-Type': 'application/json', ...extra }, body: body && JSON.stringify(body),
   });
-  const body = { name: 'Mobile User', email: 'mobile@example.test', password: 'OnlyFachos-test-2026',
+  const body = { name: 'Mobile User', bio: 'Mi curiosidad por aprender.', email: 'mobile@example.test', password: 'OnlyFachos-test-2026',
     birthdate: '1995-01-01', gender: 'hombre', city: 'Santiago', terms: true, valuesConsent: true };
   assert.equal((await request('/api/auth/register', body, { Origin: origin })).status, 403);
   const native = await request('/api/auth/register', body, { Origin: 'https://localhost' });

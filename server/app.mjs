@@ -14,7 +14,12 @@ import { mountGoogleAuth } from './google.mjs';
 import { makeCommunitySchema, mountCommunity } from './community.mjs';
 import { preserveProfilePrompts, communityWithConsent } from './profile-prompts.mjs';
 import { birthdateError } from './birthdate.mjs';
-import { optionalGender, optionalCity, requireMinimalPhotos } from './profile-basics.mjs';
+import {
+  optionalGender,
+  optionalCity,
+  requireMinimalPhotos,
+  registrationBio,
+} from './profile-basics.mjs';
 import { mountRecovery } from './recovery.mjs';
 import { createRecoveryMailer } from './mail.mjs';
 import { issueEmailVerification, mountEmailVerification } from './email-verification.mjs';
@@ -434,7 +439,7 @@ export function createApp(db, options = {}) {
           password: z.string().min(10).max(128),
           rememberMe: z.boolean().default(true),
           community: communitySchema.optional(),
-          bio: z.string().trim().max(200).default(''),
+          bio: registrationBio,
           occupation: z.string().trim().max(80).default(''),
           lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
           birthdate: validBirthdate,
@@ -482,7 +487,7 @@ export function createApp(db, options = {}) {
         emailVerificationEnabled ? 1 : 0,
         JSON.stringify(data.community || {}),
         data.community?.photos[0] ?? '',
-        data.community ? data.bio : '',
+        data.bio,
         data.community ? data.occupation : '',
         data.community ? data.lookingFor : 'todos',
         JSON.stringify({ appearance: data.appearance, language: data.language }),

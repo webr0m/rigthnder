@@ -53,6 +53,7 @@ test('PWA login uses HttpOnly sessions and keeps ordinary landing-page API acces
   const registered = await request('/api/auth/register', {
     body: {
       name: 'PWA user',
+      bio: 'Me gusta descubrir lugares nuevos.',
       email: 'pwa@example.test',
       password: 'OnlyFachos-test-2026',
       birthdate: '1995-01-01',

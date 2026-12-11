@@ -36,6 +36,7 @@ async function account(name) {
       method: 'POST',
       body: {
         name,
+        bio: 'Mi curiosidad por las personas.',
         email: name.toLowerCase() + '@example.com',
         password: 'Rigthnder-test-2026',
         birthdate: '1998-04-15',
@@ -85,6 +86,7 @@ test('age gate uses exact birthday and rejects invalid dates, minors and missing
   assert.equal(ageOf('2008-10-15', new Date('2026-10-14T12:00:00Z')), 17);
   const body = {
     name: 'Edad',
+    bio: 'Mi curiosidad por las personas.',
     email: 'edad@example.com',
     password: 'Rigthnder-test-2026',
     birthdate: '2026-02-31',

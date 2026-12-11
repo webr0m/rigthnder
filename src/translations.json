@@ -1,4 +1,32 @@
 {
+  "¿qué te hace diferente?": {
+    "en": "What makes you different?",
+    "de": "Was macht dich besonders?"
+  },
+  "cuenta algo auténtico sobre ti, en tus palabras.": {
+    "en": "Share something genuine about yourself, in your own words.",
+    "de": "Erzähle etwas Authentisches über dich, in deinen eigenen Worten."
+  },
+  "obligatorio para crear tu cuenta. se muestra como tu presentación en el perfil.": {
+    "en": "Required to create your account. This appears as your introduction on your profile.",
+    "de": "Zum Erstellen deines Kontos erforderlich. Diese Antwort wird als Vorstellung in deinem Profil angezeigt."
+  },
+  "esta respuesta se muestra como tu presentación en el perfil.": {
+    "en": "This answer appears as your introduction on your profile.",
+    "de": "Diese Antwort wird als Vorstellung in deinem Profil angezeigt."
+  },
+  "responde «¿qué te hace diferente?» para crear tu cuenta.": {
+    "en": "Answer “What makes you different?” to create your account.",
+    "de": "Beantworte „Was macht dich besonders?“, um dein Konto zu erstellen."
+  },
+  "la respuesta a «¿qué te hace diferente?» admite hasta 200 caracteres.": {
+    "en": "Your answer to “What makes you different?” can contain up to 200 characters.",
+    "de": "Deine Antwort auf „Was macht dich besonders?“ darf bis zu 200 Zeichen enthalten."
+  },
+  "solo necesitas tu nombre, fecha de nacimiento, dos fotos y contar qué te hace diferente. el resto es opcional.": {
+    "en": "You only need your name, date of birth, two photos and a few words about what makes you different. Everything else is optional.",
+    "de": "Du brauchst nur deinen Namen, dein Geburtsdatum, zwei Fotos und ein paar Worte darüber, was dich besonders macht. Alles andere ist freiwillig."
+  },
   "si el detector no está disponible durante el registro, puedes crear tu cuenta y tus fotos se guardan sin ese análisis automático. esto no significa que hayan sido aprobadas.": {
     "en": "If the detector is unavailable during registration, you can create your account and your photos are saved without that automated analysis. This does not mean they have been approved.",
     "de": "Wenn der Detektor bei der Registrierung nicht verfügbar ist, kannst du dein Konto erstellen. Deine Fotos werden ohne diese automatische Analyse gespeichert. Das bedeutet nicht, dass sie freigegeben wurden."

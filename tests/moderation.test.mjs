@@ -38,6 +38,7 @@ async function account(name) {
   return (
     await request('/auth/register', null, {
       name,
+      bio: 'Mi curiosidad por aprender.',
       email: name.toLowerCase() + '@example.com',
       password: 'Moderation-test-2026!',
       birthdate: '1990-03-10',

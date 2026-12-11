@@ -35,6 +35,7 @@ test('chat archive is private, persistent, silent and recovers on incoming messa
   async function account(name) {
     const r = await request('/auth/register', null, {
       name,
+      bio: 'Mi sentido del humor.',
       email: name + '@example.test',
       password: 'OnlyFachos-test-2026',
       birthdate: '1995-01-01',

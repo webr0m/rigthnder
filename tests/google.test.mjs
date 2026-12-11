@@ -73,6 +73,7 @@ test('Google OAuth: state binding, verified identity, adult onboarding, one-use 
     const body = {
       referralCode: affiliateCode,
       name: 'Google Test',
+      bio: 'Mi curiosidad por aprender.',
       birthdate: '2020-01-01',
       gender: 'hombre',
       city: 'Santiago',
@@ -95,6 +96,7 @@ test('Google OAuth: state binding, verified identity, adult onboarding, one-use 
     assert.equal(registered.status, 201);
     const result = await registered.json();
     assert.ok(result.token);
+    assert.equal(result.user.bio, body.bio);
     assert.equal(
       db
         .prepare('SELECT affiliate_id FROM affiliate_registrations WHERE user_id=?')
@@ -220,6 +222,7 @@ test('Google linking preserves the existing database account and requires passwo
         email,
         password,
         name: 'Existing Profile',
+        bio: 'Mi curiosidad por aprender.',
         birthdate: '1995-01-02',
         gender: 'mujer',
         city: 'Berlin',
