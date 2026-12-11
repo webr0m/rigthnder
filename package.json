@@ -45,7 +45,7 @@
     "@vitejs/plugin-react": "6.1.2",
     "esbuild": "0.28.2",
     "prettier": "3.6.2",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "vite": "8.3.4"
   }
 }
