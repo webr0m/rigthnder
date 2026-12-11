@@ -12,6 +12,8 @@ La firma está bloqueada: no aparece la clave de carga original en el proyecto
 en el mini PC. No se genera una clave sustituta ni se inicia su restablecimiento
 sin autorización específica. El AAB sin firmar no puede subirse a Play.
 
+Artefacto local compilado y validado, todavía sin firma: `.deploy/play-production-code10022/OnlyFachos-10022-unsigned.aab`, SHA-256 `68FD58168B779F6BCE6A88E10B7C0645945CF922F0B8EC79BBFD83FC1176FF6B`. Se conserva el canal abierto `10021` sin cambios. Detalles: [beta 1.17](BETA-1.17.md).
+
 ## Referencia histórica · envío de 10021
 
 Paquete Android: `com.rigthnder.app`, target SDK 36. **10021 / `1.0.0-beta.1.16` enviado a revisión del canal abierto el 2 de diciembre de 2026 a las 23:03 de Chile** (envío 17, lanzamiento completo solicitado al 100%), con icono oficial instalado y las fases 1–7 en la interfaz compartida Android/PWA iOS. Sustituye el envío 16 de 10020, cuya revisión se reinició y figura cancelada. La disponibilidad depende de Google; la versión anterior publicada es `10019`. [Estado y validación actuales](BETA-1.16.md). API: `https://onlyfachos.webrom.cc`. Incluye AdMob con IDs propios, anuncios no personalizados y FCM; no hay compras ni suscripciones. `10009` usaba anuncios de prueba y `10008` excluía el SDK publicitario. Se actualizaron Anuncios, ID publicitario y Seguridad de datos con identificadores, IP/ubicación aproximada inferida por el SDK, interacciones y diagnósticos; publicidad/medición/prevención de fraude, además de los tokens FCM para funcionalidad de notificaciones. No se recoge GPS ni se comparten perfiles políticos, religión o conversaciones con anunciantes.

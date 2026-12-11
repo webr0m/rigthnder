@@ -1,5 +1,27 @@
 # Registro protegido · despliegue del 11 de diciembre de 2026
 
+## Beta 1.17
+
+Más tarde el mismo día se agregó «¿Qué te hace diferente?» como dato obligatorio
+en registro por correo y Google. El servidor rechaza la respuesta ausente, vacía
+o fuera de límite y no consume el comprobante Turnstile antes de validar el perfil.
+Se guarda en el campo existente `bio`; no hay migración ni se impone el campo a
+cuentas existentes. Commit `87db22b`, publicado en GitHub/GitLab. Namecheap se
+actualizó con respaldo
+`/home/jyscqqde/rigthnder-backups/introduction-2026-12-11T17-39-44-516Z`:
+**49 cuentas reales** y **35 tablas** preservadas; SQLite íntegra, claves foráneas
+correctas, `.env` y archivo/inodo de base intactos.
+
+- Google Play Console: `10021` sigue activo en prueba abierta al 100 %; producción
+  inactiva. No se modificaron canales, grupos o países.
+- Compilado `10022 / 1.0.0-beta.1.17`, AAB/APK todavía sin firmar. AAB:
+  `.deploy/play-production-code10022/OnlyFachos-10022-unsigned.aab`, SHA-256
+  `68FD58168B779F6BCE6A88E10B7C0645945CF922F0B8EC79BBFD83FC1176FF6B`.
+- La clave privada de subida no existe en el repo/proyecto, artefactos antiguos o
+  la ubicación local/mini PC documentada. No se reemplazó ni se inició una rotación.
+  La carga del nuevo paquete a Play permanece pendiente de recuperar la clave o
+  completar su restablecimiento oficial. [Detalles](BETA-1.17.md).
+
 ## Publicado
 
 - Backend y frontend/PWA en `https://onlyfachos.webrom.cc`, fuente
