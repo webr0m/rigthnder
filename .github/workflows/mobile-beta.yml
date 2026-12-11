@@ -23,7 +23,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm mobile:android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OnlyFachos-Android-beta1
           path: android/app/build/outputs/apk/debug/app-debug.apk
@@ -46,7 +46,7 @@ jobs:
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
       - name: Package simulator app
         run: ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app OnlyFachos-iOS-Simulator-beta1.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OnlyFachos-iOS-Simulator-beta1
           path: OnlyFachos-iOS-Simulator-beta1.zip

@@ -79,7 +79,7 @@ jobs:
               assert app_id.encode() in resources, 'Packaged AdMob App ID does not match selected mode'
           print('Verified: AdMob mode=' + os.environ['ADVERTISING_MODE'] + ', AD_ID and FCM included. Artifact only; no Play publication.')
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: OnlyFachos-Play-unsigned-${{ inputs.advertising }}-${{ inputs.version_code }}
           path: |
