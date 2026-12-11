@@ -37,7 +37,9 @@ vulnerabilidades altas o críticas.
 - **Capacitor 9**: el almacenamiento seguro `@aparajita/capacitor-secure-storage`
   `8.0.1` depende de Capacitor 8. No se mezclan dos generaciones del runtime.
 - **Gradle 9**: el proyecto y sus plugins usan Android Gradle Plugin 8.13.0.
-  Se conserva Gradle 8.14.3 hasta migrar conjuntamente la cadena nativa.
+  Se actualiza el wrapper a Gradle 8.14.8; Gradle 9 requiere migrar
+  conjuntamente la cadena nativa. El JAR del wrapper coincide con el hash
+  oficial y se fija el SHA-256 oficial de la distribución.
 
 Dependabot sigue buscando correcciones y actualizaciones compatibles cada
 semana; se ignoran únicamente los saltos mayores de Capacitor y del wrapper
@@ -46,11 +48,11 @@ de Gradle. No se habilita la fusión automática.
 ## Validación
 
 - Instalación con pnpm `11.25.0` y `--frozen-lockfile`.
-- 148 pruebas correctas.
+- 148 pruebas correctas, también con Node `22.13.0`, el mínimo declarado.
 - `pnpm audit`: sin vulnerabilidades conocidas en la comprobación local.
 - Comprobación de sintaxis y compilaciones web y servidor correctas.
 - Sincronización de Android e iOS correcta.
-- APK y AAB release Android compilados con JDK 21 y R8. Son artefactos locales
+- APK y AAB release Android compilados con Gradle 8.14.8, JDK 21 y R8. Son artefactos locales
   de validación, sin firma de distribución ni nueva publicación.
 - iOS no se compila en Windows. No se afirma validación en teléfono físico.
 
