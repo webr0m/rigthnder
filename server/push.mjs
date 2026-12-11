@@ -1,4 +1,4 @@
-import webPush from 'web-push';
+import { sendNotification } from 'web-push';
 import { randomUUID, createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -104,7 +104,7 @@ export function createPushService(db, config = {}) {
   const sendWeb =
     config.sendWeb ||
     ((subscription, payload) =>
-      webPush.sendNotification(subscription, JSON.stringify(payload), {
+      sendNotification(subscription, JSON.stringify(payload), {
         vapidDetails: vapid,
         TTL: 300,
         urgency: 'normal',

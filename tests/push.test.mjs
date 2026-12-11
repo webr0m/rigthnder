@@ -1,10 +1,41 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { createECDH, randomBytes } from 'node:crypto';
 import { openDatabase } from '../server/db.mjs';
 import { createApp } from '../server/app.mjs';
 import { createPushService, validPushEndpoint, pushPayload } from '../server/push.mjs';
-import webPush from 'web-push';
+import { generateVAPIDKeys, generateRequestDetails } from 'web-push';
+
+test('web-push ESM API encrypts the private notification and retains VAPID and delivery limits', () => {
+  const subscriber = createECDH('prime256v1');
+  subscriber.generateKeys();
+  const payload = JSON.stringify(pushPayload('messages'));
+  const request = generateRequestDetails(
+    {
+      endpoint: 'https://web.push.apple.com/dependency-fixture',
+      keys: {
+        p256dh: subscriber.getPublicKey().toString('base64url'),
+        auth: randomBytes(16).toString('base64url'),
+      },
+    },
+    payload,
+    {
+      vapidDetails: { ...generateVAPIDKeys(), subject: 'mailto:admin@example.com' },
+      TTL: 300,
+      urgency: 'normal',
+      timeout: 10_000,
+    },
+  );
+  assert.equal(request.method, 'POST');
+  assert.equal(request.headers.TTL, 300);
+  assert.equal(request.headers.Urgency, 'normal');
+  assert.equal(request.headers['Content-Encoding'], 'aes128gcm');
+  assert.match(request.headers.Authorization, /^vapid /);
+  assert.equal(request.timeout, 10_000);
+  assert.ok(Buffer.isBuffer(request.body));
+  assert.equal(request.body.includes(Buffer.from(payload)), false);
+});
 
 test('push endpoint allowlist rejects local networks, credentials, spoofed domains and non-HTTPS', () => {
   for (const endpoint of [
@@ -30,7 +61,7 @@ test('push endpoint allowlist rejects local networks, credentials, spoofed domai
 
 test('real message/date push is private, honors preferences, follows the current device owner, and stops on logout/block/delete', async () => {
   const db = openDatabase(':memory:');
-  const keys = webPush.generateVAPIDKeys();
+  const keys = generateVAPIDKeys();
   const deliveries = [];
   const app = createApp(db, {
     demoEnabled: true,
@@ -179,7 +210,7 @@ test('push retries survive service restart, expired endpoints are removed and ex
     'auth',
     Date.now(),
   );
-  const vapid = { ...webPush.generateVAPIDKeys(), subject: 'mailto:admin@example.com' };
+  const vapid = { ...generateVAPIDKeys(), subject: 'mailto:admin@example.com' };
   let release;
   const providerPending = new Promise((resolve) => {
     release = resolve;

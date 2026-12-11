@@ -5,38 +5,48 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: "09:00"
+      time: '09:00'
       timezone: America/Santiago
     open-pull-requests-limit: 10
+    # Secure Storage 8 depends on Capacitor 8; migrate native plugins together.
+    ignore:
+      - dependency-name: '@capacitor/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@capacitor-community/*'
+        update-types: ['version-update:semver-major']
     groups:
       capacitor:
         patterns:
-          - "@capacitor/*"
-          - "@capacitor-community/*"
-          - "@aparajita/capacitor-*"
+          - '@capacitor/*'
+          - '@capacitor-community/*'
+          - '@aparajita/capacitor-*'
       react:
         patterns:
           - react
           - react-dom
     commit-message:
-      prefix: "deps"
+      prefix: 'deps'
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
-      time: "09:00"
+      time: '09:00'
       timezone: America/Santiago
     open-pull-requests-limit: 5
     commit-message:
-      prefix: "ci"
+      prefix: 'ci'
   - package-ecosystem: gradle
     directory: /android
     schedule:
       interval: weekly
       day: monday
-      time: "09:00"
+      time: '09:00'
       timezone: America/Santiago
     open-pull-requests-limit: 5
     commit-message:
-      prefix: "deps(android)"
+      prefix: 'deps(android)'
+    # Android Gradle Plugin 8 is not compatible with Gradle 9.
+    ignore:
+      - dependency-name: gradle-wrapper
+        update-types: ['version-update:semver-major']

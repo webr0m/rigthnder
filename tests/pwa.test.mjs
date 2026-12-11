@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runInNewContext } from 'node:vm';
@@ -10,9 +10,16 @@ import { createApp } from '../server/app.mjs';
 import { isIosDevice } from '../src/ios-pwa.mjs';
 
 test('PWA login uses HttpOnly sessions and keeps ordinary landing-page API access closed', async (t) => {
+  const dist = mkdtempSync(join(tmpdir(), 'onlyfachos-pwa-'));
+  cpSync('public', dist, { recursive: true });
+  t.after(() => rmSync(dist, { recursive: true, force: true }));
   const db = openDatabase(':memory:');
   const origin = 'https://onlyfachos.webrom.cc';
-  const server = createApp(db, { origins: origin, recoveryMailer: null }).listen(0, '127.0.0.1');
+  const server = createApp(db, {
+    origins: origin,
+    recoveryMailer: null,
+    distDirectory: dist,
+  }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {
     await new Promise((r) => server.close(r));
