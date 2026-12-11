@@ -50,4 +50,7 @@ para completar el indicador.
 - Las pruebas de navegador usan una vista local aislada: no crean cuentas reales,
   envían correo ni contactan con Google.
 
-Estos cambios no publican una nueva versión web, Android o iOS.
+Backend y PWA publicados el 11 de diciembre de 2026; ver
+[registro del despliegue](REGISTRO-DESPLIEGUE-2026-12-11.md). No se generó ni
+publicó un nuevo APK/AAB: los clientes Android anteriores que no envían el
+comprobante de Turnstile necesitan una actualización para crear cuentas.

@@ -1,11 +1,13 @@
 # Protección del registro y de las fotos
 
-Backend preparado para Namecheap, **todavía sin activar en la aplicación pública**.
+Backend y PWA **activados en Namecheap el 11 de diciembre de 2026**, fuente
+`e9b28de`. [Respaldo, comprobaciones y alcance del despliegue](REGISTRO-DESPLIEGUE-2026-12-11.md).
 Detector instalado por SSH en el mini PC Windows el 11 de diciembre de 2026:
 entorno Python aislado, tarea al arrancar con S4U y privilegios limitados,
 escucha en loopback y prueba real con una foto inocua aprobada; acceso anónimo
-rechazado con HTTP 401. Pendiente el enlace HTTPS autenticado con Namecheap.
-No se han enviado fotos reales de usuarios a ningún proveedor.
+rechazado con HTTP 401. Enlace HTTPS autenticado con Namecheap comprobado mediante
+`fotos-onlyfachos.webrom.cc`; las pruebas solo utilizaron una foto inocua del
+repositorio, sin crear cuentas reales ni enviar fotos a proveedores de análisis.
 
 ## Qué protege
 
