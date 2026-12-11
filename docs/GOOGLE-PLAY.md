@@ -7,12 +7,18 @@ Se confirmó en Play Console que `10021` está **disponible en prueba abierta al
 para actualizar ese mismo canal, sin cambiar países ni verificadores, con el
 registro simplificado, Turnstile y «¿Qué te hace diferente?» obligatoria.
 
-La firma está bloqueada: no aparece la clave de carga original en el proyecto
-(incluidas carpetas ocultas y 38 ZIP), en la ubicación privada documentada ni
-en el mini PC. No se genera una clave sustituta ni se inicia su restablecimiento
-sin autorización específica. El AAB sin firmar no puede subirse a Play.
+No apareció la clave original. Con autorización específica se generó una nueva
+clave de subida protegida, se conservó su certificado público PEM y se firmó el
+AAB localmente. Se presentó la solicitud oficial **Request upload key reset /
+Perdí mi clave de carga**. Play informa «procesando» y activación el
+**13 de diciembre de 2026 a las 3:06 p.m.**; todavía no admite la subida.
+La clave de firma de la app gestionada por Google no se sustituye.
 
-Artefacto local compilado y validado, todavía sin firma: `.deploy/play-production-code10022/OnlyFachos-10022-unsigned.aab`, SHA-256 `68FD58168B779F6BCE6A88E10B7C0645945CF922F0B8EC79BBFD83FC1176FF6B`. Se conserva el canal abierto `10021` sin cambios. Detalles: [beta 1.17](BETA-1.17.md).
+Artefacto local compilado, validado y firmado:
+`.deploy/play-production-code10022/OnlyFachos-10022-production.aab`, SHA-256
+`31D1D569EC3F2FAE8267F301573356C04848CCB765DE75BCE728332FCFC34AA1`. Se conserva el
+original sin firmar. El canal abierto `10021` permanece sin cambios; `10022` no se
+ha enviado. Detalles: [beta 1.17](BETA-1.17.md).
 
 ## Referencia histórica · envío de 10021
 

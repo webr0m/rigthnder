@@ -48,17 +48,33 @@
   (11.308.918 bytes, SHA-256
   `FECE464A2E3DC7BAB2B50989617DDC5AF837BAE40516E6DB561BC23D821CD950`).
 
-**No se ha firmado ni subido a Play.** Se revisó el proyecto completo, los ZIP y
-los artefactos anteriores: no existe la clave privada de subida ni el archivo de
-contraseña DPAPI documentados. AAB/APK se llaman `unsigned`; no se debe cargar el
-AAB sin firmar ni utilizar un keystore nuevo como si fuera el original.
+**Firma preparada; Play aún no tiene aceptado el AAB.** Se revisó el proyecto
+completo, los ZIP y los artefactos anteriores: no existe la clave privada original.
+Con autorización del titular se generó una nueva clave de subida fuera del repo,
+protegida con DPAPI en `%LOCALAPPDATA%/OnlyFachos/signing/onlyfachos-upload.p12`,
+y se conservó el PEM público `upload_certificate.pem`.
 
-La consola confirma que **10021** sigue activo en prueba abierta al 100 % y que
-producción está inactiva. No se cambió ningún track, grupo, país o ficha. Para
-publicar 10022 se necesita recuperar la clave original o completar la solicitud
-oficial de restablecimiento de la clave de subida de Play App Signing, luego
-firmar, verificar la huella contra el certificado de subida registrado y volver
-a ejecutar la validación final.
+AAB sin firmar: `.deploy/play-production-code10022/OnlyFachos-10022-unsigned.aab`
+(SHA-256 `68FD58168B779F6BCE6A88E10B7C0645945CF922F0B8EC79BBFD83FC1176FF6B`).
+AAB firmado localmente:
+`.deploy/play-production-code10022/OnlyFachos-10022-production.aab`
+(11.201.932 bytes, SHA-256
+`31D1D569EC3F2FAE8267F301573356C04848CCB765DE75BCE728332FCFC34AA1`).
+El certificado SHA-256 incluido, `76:D3:39:F9:63:E1:C1:5C:48:75:AF:03:86:B2:7F:DF:14:CF:13:56:6B:E2:BB:EC:73:8A:4A:28:D1:E7:6D:E4`,
+coincide con el PEM exportado. `jarsigner` verifica integridad, pero informa
+cadena no confiable/self-signed y sin timestamp; no equivale a aprobación de Play.
+`bundletool validate` sobre el AAB firmado pasa correctamente.
+
+Play **recibió la solicitud oficial «Perdí mi clave de carga»** con ese PEM.
+Console informa que la nueva clave está siendo procesada y entrará en vigor el
+**13 de diciembre de 2026 a las 3:06 p.m.**; hay botón **«Cancelar solicitud»**.
+No es todavía confirmación de aprobación. Hasta entonces no se subió el paquete.
+
+La consola confirmó que **10021** seguía activo en prueba abierta al 100 % y que
+producción estaba inactiva. No se cambió ningún track, grupo, país o ficha.
+Cuando el restablecimiento entre en vigor, verificar la huella contra el certificado
+registrado, cargar `OnlyFachos-10022-production.aab`, completar verificaciones,
+preparar notas ES/EN/DE y solicitar lanzamiento al 100 % en prueba abierta.
 
 ## Validación de código
 

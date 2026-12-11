@@ -1,6 +1,6 @@
 # OnlyFachos
 
-**Código `1.0.0-beta.1.17`**, con registro simplificado, «¿Qué te hace diferente?» obligatoria, Turnstile y detector privado en el mini PC. Android `10022` está compilado, todavía sin firma: la versión en prueba abierta de Google Play sigue siendo `10021 / 1.16` hasta recuperar o restablecer oficialmente la clave de carga. Ver [beta 1.17](docs/BETA-1.17.md), [registro protegido](docs/SEGURIDAD-REGISTRO-FOTOS.md), [PWA iOS](docs/PWA-IOS.md), [monetización](docs/ADMOB-PRODUCCION.md) y [estado de Google Play](docs/GOOGLE-PLAY.md). Las compilaciones de desarrollo usan anuncios de prueba por defecto.
+**Código `1.0.0-beta.1.17`**, con registro simplificado, «¿Qué te hace diferente?» obligatoria, Turnstile y detector privado en el mini PC. Android `10022` está compilado y firmado localmente; la solicitud oficial de restablecimiento de clave de carga ya se ha enviado. La versión en prueba abierta de Google Play sigue siendo `10021 / 1.16` hasta que Google activa la clave y se sube el paquete. Ver [beta 1.17](docs/BETA-1.17.md), [registro protegido](docs/SEGURIDAD-REGISTRO-FOTOS.md), [PWA iOS](docs/PWA-IOS.md), [monetización](docs/ADMOB-PRODUCCION.md) y [estado de Google Play](docs/GOOGLE-PLAY.md). Las compilaciones de desarrollo usan anuncios de prueba por defecto.
 
 **Sin swipes. Solo conversación.** Comunidad de citas para mayores de 18 años: feed vertical, perfiles con referentes, chat directo y citas aceptadas por ambas personas. Rediseño de Rigthnder a partir de los mockups claro/oscuro aportados por el usuario. MIT.
 

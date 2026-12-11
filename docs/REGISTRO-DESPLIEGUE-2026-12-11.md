@@ -14,18 +14,24 @@ correctas, `.env` y archivo/inodo de base intactos.
 
 - Google Play Console: `10021` sigue activo en prueba abierta al 100 %; producción
   inactiva. No se modificaron canales, grupos o países.
-- Compilado `10022 / 1.0.0-beta.1.17`, AAB/APK todavía sin firmar. AAB:
-  `.deploy/play-production-code10022/OnlyFachos-10022-unsigned.aab`, SHA-256
-  `68FD58168B779F6BCE6A88E10B7C0645945CF922F0B8EC79BBFD83FC1176FF6B`.
-- La clave privada de subida no existe en el repo/proyecto, artefactos antiguos o
-  la ubicación local/mini PC documentada. No se reemplazó ni se inició una rotación.
-  La carga del nuevo paquete a Play permanece pendiente de recuperar la clave o
-  completar su restablecimiento oficial. [Detalles](BETA-1.17.md).
+- Compilado `10022 / 1.0.0-beta.1.17`. AAB firmado localmente:
+  `.deploy/play-production-code10022/OnlyFachos-10022-production.aab`, SHA-256
+  `31D1D569EC3F2FAE8267F301573356C04848CCB765DE75BCE728332FCFC34AA1`. Original sin
+  firmar conservado; SHA-256
+  `68FD58168B779F6BCE6A88E10B7C0645945CF922F0B8EC79BBFD83FC1176FF6B`. APK de QA
+  tiene firma temporal y no es aceptable para Play.
+- No apareció la clave original. Con autorización se generó una nueva clave de
+  subida privada protegida con DPAPI y certificado público PEM. Play Console recibió
+  **Solicitar restablecimiento · Perdí mi clave de carga**. Informa procesamiento
+  con activación el **13 de diciembre de 2026 a las 3:06 p.m.**; no confirma aún
+  aceptación. `10022` no se ha subido. [Detalles](BETA-1.17.md).
 
-## Publicado
+## Publicado · beta 1.17
 
-- Backend y frontend/PWA en `https://onlyfachos.webrom.cc`, fuente
-  **`e9b28de59e19a0b5bd43d56053e2dababe3af3f7`**.
+- Backend y frontend/PWA en `https://onlyfachos.webrom.cc`, actualización fuente
+  `87db22bbc49902d85e2bf1a6762458aff744da15`. Código `1.0.0-beta.1.17`.
+- Registro protegido inicial de este mismo registro ya desplegado con fuente
+  `e9b28de59e19a0b5bd43d56053e2dababe3af3f7`.
 - Registro simplificado y recordatorio persistente de perfil incompleto.
 - Turnstile obligatorio para altas por correo y Google, con validación en servidor.
 - Detector privado en el mini PC Windows, conectado por HTTPS mediante
@@ -37,8 +43,8 @@ correctas, `.env` y archivo/inodo de base intactos.
   foto. Respuestas inválidas, errores de autenticación y cuotas no se omiten.
   La edición de fotos y el chat conservan su comprobación obligatoria.
 
-La versión informada por `/api/health` sigue siendo `1.0.0-beta.1.16`; el commit,
-los nuevos assets y `/api/options` identifican este despliegue.
+La versión informada por `/api/health` en beta 1.17 es `1.0.0-beta.1.17`; el
+commit, los nuevos assets y `/api/options` identifican este despliegue.
 
 ## Mini PC
 
@@ -100,9 +106,13 @@ SHA-256:
 f52617d72ae02b689a2646971c1e68ed632a089ab602832022191e8b2007e227
 ```
 
-## Pendiente móvil
+## Móvil · despliegue inicial del registro protegido
 
-No se generó ni publicó un APK/AAB nuevo en este despliegue. Los clientes Android
-anteriores sin el nuevo widget necesitan actualizarse para crear cuentas con
-Turnstile; el inicio de sesión de cuentas existentes no exige ese CAPTCHA.
-No se probó un recorrido completo de alta con Google ni un teléfono físico.
+No se generó ni publicó un APK/AAB nuevo en el despliegue inicial de registro
+protegido. Los clientes Android anteriores sin el nuevo widget necesitan
+actualizarse para crear cuentas con Turnstile; el inicio de sesión de cuentas
+existentes no exige ese CAPTCHA. No se probó un recorrido completo de alta con
+Google ni un teléfono físico.
+
+En beta 1.17 se preparó `10022`, pero no se publicó por el restablecimiento de
+clave pendiente. Estado Play detallado en [Google Play](GOOGLE-PLAY.md).
