@@ -1,3 +1,71 @@
+# Icono oficial Android · 10021 en revisión · 2 de diciembre de 2026
+
+**Android 10021 / `1.0.0-beta.1.16`** incorpora la F oficial instalada, corrigiendo la capa adaptativa de ejemplo de Capacitor; incluye variantes circular y temática. **Envío 17, 23:03 de Chile, En revisión**, lanzamiento completo al 100% del canal abierto existente. Google reinició la revisión y el envío 16 (10020) figura cancelado y sustituido; no se afirma aprobación ni disponibilidad. La última publicación confirmada sigue siendo 10019.
+
+144 pruebas correctas, AAB/APK release firmados y validados; 56 archivos web idénticos a 10020, anuncios de producción, FCM, R8 y ReTrace preservados. APK instalado en emulador API 36 con F oficial visible y arranque al acceso sin errores AndroidRuntime. Sin prueba física. AAB SHA-256 `F55BBBEB16B5BBAB11F9B4216A8A06A584C31D74F7CCCFFA01D486879B29CD42`. La PWA y el backend publicados permanecen sin cambios. [Detalles](BETA-1.16.md).
+
+# Publicación 1.16 · fases 1–7 · registro inicial 10020 · 2 de diciembre de 2026
+
+**PWA de iOS publicada** a las 22:45 de Chile en **https://onlyfachos.webrom.cc** con `1.0.0-beta.1.16`: diseño de Comunidad, Mi perfil con Más sobre ti, preguntas para conocerse, chats con archivo privado, citas en dos pasos, referencias con moderación y registro unificado de streamers e influencers. Respaldo `onlyfachos-app-only-2026-12-03T01-45-41-985Z`, ensayo SQLite correcto y **29 cuentas reales preservadas**. Salud pública `1.0.0-beta.1.16`; iPhone 200 y Android/escritorio 403 en `/ios/`; `/app` y `/demo` redirigen a afiliados; API 403 desde web y 401 sin sesión desde origen nativo. ZIP SHA-256 `92F9A4D244755F6A5F5F29B1097F619ED6E85D093C739E9F90FD06598B7DD55F`.
+
+**Android 10020** enviado al canal abierto a las **22:51 de Chile** (envío **16**, **En revisión**), lanzamiento completo al 100% y 178 países/regiones. La aprobación y propagación dependen de Google; la versión anterior publicada es 10019. 140 pruebas, 8 vistas WebKit/Chromium del registro unificado y las evidencias de las fases anteriores. AAB firmado con la clave del titular, SHA-256 `876FCECF7851D400FDFDD7A10880C6B9B067E73E57214584D09478C164A6A3A2`; 56 archivos web idénticos en AAB y APK, AdMob de producción, FCM, R8 y ReTrace verificados; APK optimizado llega al acceso en dos arranques en emulador API 36. [Detalles y límites](BETA-1.16.md).
+
+# Registro más sencillo · fase 7 en revisión · 2 de diciembre de 2026
+
+Registro unificado de streamings e influencers en un solo campo con sugerencias y botón Agregar, en la interfaz compartida de Android y la PWA de iOS. Los valores existentes se fusionan sin duplicados y se guardan en `streamers`; política y religión siguen siendo opcionales. **Sin compilar ni publicar**. 140 pruebas correctas, 8 vistas WebKit/Chromium a 320–430 px y guardado verificado por API. Portada, acceso, push y las fases aprobadas permanecen intactos. [Funciones, evidencias y límites](REGISTRO-FASE7.md).
+
+# Referencias · fase 6 en revisión · 2 de diciembre de 2026
+
+Referencias desde Chats, con cualidades positivas, nombre u opción anónima, resumen/lista en el perfil y gestión de recibidas/escritas. Por elección del titular, las cualidades aparecen al instante y la frase opcional solo después de revisión desde el panel privado. Desbloqueo y permisos comprobados en servidor; cambios aditivos y silenciosos. 51 pruebas correctas, 20 vistas WebKit/Chrome, tres recorridos de idiomas/altura reducida y recorrido de publicación, moderación, ocultación y retirada. **Sin compilar ni publicar**. Portada, acceso, push y citas aprobadas preservados. [Funciones, evidencias y límites](REFERENCIAS-FASE6.md).
+
+# Flujo de citas · fase 5 aprobada · 2 de diciembre de 2026
+
+Invitación y acuerdo diferenciados de la confirmación de día/lugar, editor en dos pasos y tarjeta fija con calendario, mapa, cambio y compartir en la interfaz compartida Android/PWA iOS. Se conservan los acuerdos previos y las reglas del servidor. 44 pruebas correctas, 20 vistas WebKit/Chrome, tres recorridos adicionales de idiomas/altura reducida y flujo completo con dos cuentas ficticias. **Sin compilar ni publicar**. Portada, acceso y push preservados. [Funciones, evidencias y límites](CITAS-FASE5.md).
+
+# Chats · fase 4 aprobada · 2 de diciembre de 2026
+
+Bandeja renovada con filtros y contadores, menú de opciones y archivo privado por participante. Se conservan mensajes, medios, citas y push. 38 pruebas correctas y 23 vistas/recorridos WebKit/Chrome en desarrollo, incluido audio con micrófono simulado y recuperación por mensaje entrante. **Sin compilar ni publicar**. Portada, acceso y fases aprobadas sin cambios. [Funciones, evidencias y límites](CHATS-FASE4.md).
+
+# Preguntas para conocerse · fase 3 aprobada · 2 de diciembre de 2026
+
+Selector de 24 preguntas, hasta tres respuestas por perfil, edición con Deshacer y guardado desde Más sobre ti. Datos anteriores conservados, validación de servidor y compatibilidad con clientes instalados. 34 pruebas correctas y 23 vistas/recorridos WebKit/Chrome en desarrollo. **Sin compilar ni publicar**. Portada, acceso, push, registro y tarjetas de Comunidad sin cambios. [Funciones, evidencias y límites](PREGUNTAS-FASE3.md).
+
+# Mi perfil · fase 2 aprobada · 2 de diciembre de 2026
+
+Mi perfil renovado en la interfaz compartida Android/PWA iOS, con cabecera compacta, fotos, sugerencias de completitud y editor Más sobre ti para idiomas y viajes. Se conservan afiliados, estadísticas reales y pausa del perfil. 30 pruebas correctas y 23 vistas/recorridos WebKit/Chrome, usando el servidor de desarrollo. **Sin nuevas compilaciones de producción ni publicación**. Portada, acceso, push y las tarjetas aprobadas de Comunidad sin cambios. [Cambios, evidencias y límites](PERFIL-FASE2.md).
+
+# Comunidad · fase 1 aprobada · 2 de diciembre de 2026
+
+Tarjetas simplificadas según los mockups en el código compartido Android/PWA iOS. 123 pruebas correctas y 20 vistas WebKit/Chrome en ambos temas; portada, acceso y push preservados. Fuente preparada para beta 1.16 / Android 10020, **sin publicación ni envío a Play**. Por indicación del titular, continuar por fases y probar antes de compilar la actualización completa. Los paquetes preliminares anteriores a esa indicación no son distribuibles. [Cambios, evidencias y límites](COMUNIDAD-FASE1.md).
+
+# PWA iOS y Advertica · 2 de diciembre de 2026
+
+**14:42 de Chile:** publicado el botón visible «Instalar en iPhone» en portada y PWA, con instrucciones desplegables para Safari y enlace que conserva invitaciones. Textos ES/EN/DE, apertura/cierre por teclado y ocultación en modo independiente. Build correcto y recorrido WebKit a 360, 390 y 1280 píxeles sin superposiciones ni desbordamiento. Respaldo `onlyfachos-ios-pwa-2026-12-02T17-42-08-846Z`; 27 cuentas reales preservadas.
+
+Verificación posterior: Advertica entregó una creatividad real y su imagen HTTP 200 en WebKit con identificación iPhone, en un marco aislado con las mismas restricciones del componente, sin clics ni inicio de sesión de producción. Se detectó y corrigió el recorte de la creatividad 728 × 90 en pantallas móviles; seis comprobaciones de tamaño pasaron y la corrección quedó publicada a las **14:35 de Chile**, respaldo `onlyfachos-ios-pwa-2026-12-02T17-35-05-862Z`, con 27 cuentas reales preservadas. HTTPS, manifiesto, dimensiones de iconos, service worker activo y aviso offline verificados. El titular no tiene iPhone físico: instalación real y arranque desde el icono siguen sin verificar. [Evidencias y límites](PWA-IOS.md).
+
+Publicada a las **14:27 de Chile** en **https://onlyfachos.webrom.cc**, con enlace iOS en la portada, acceso de iPhone/iPad a `/ios/`, instalación en pantalla de inicio y etiqueta Advertica con aviso de fallo y reintento. Respaldo `onlyfachos-ios-pwa-2026-12-02T17-27-02-382Z`; ensayo SQLite con integridad, claves foráneas y **27 cuentas reales preservadas sin cambios**. Los 29 archivos web modificados coinciden por SHA-256 con el paquete probado; salud `1.0.0-beta.1.15`, acceso iPhone HTTP 200 y bloqueo de Windows/Android HTTP 403. El service worker responde `no-store` y Cloudflare `BYPASS` tras corregir la caché de cuatro horas que aplicaba la CDN. 120 pruebas pasan y recorrido local WebKit con iPhone/iPad emulados correcto. La identificación de dispositivo puede falsificarse y no hay garantía de anuncios imposibles de bloquear. [Detalles y pendientes](PWA-IOS.md).
+
+# Android 1.15: referidos · 1 de diciembre de 2026
+
+Android **10019 / `1.0.0-beta.1.15`** enviado para lanzamiento al 100% del canal abierto a las **22:36 de Chile** (envío **15**, confirmado en Actividad de envío: **En revisión**). Play muestra **«Cambios en la etapa de revisión»**, con verificaciones rápidas en curso y publicación administrada desactivada. No equivale a aprobación ni disponibilidad de la actualización: la versión descargable anterior es 10018. Se conserva el canal existente, sus países/regiones y verificadores.
+
+Incluye **Mi perfil → Programa de afiliados → Activar mi enlace**, copia del enlace y contadores de registros/cuentas confirmadas; el registro por correo o Google admite código o enlace de invitación. La versión sin anuncios y las funciones premium son beneficios futuros, con condiciones por anunciar: esta versión no desbloquea beneficios ni crea cobros.
+
+116 pruebas y comprobaciones de sintaxis correctas; AAB y APK release optimizados compilados localmente. Firma idéntica a 10018, validación bundletool y comprobación de AdMob de producción, FCM, anotaciones R8, ReTrace, panel de referidos y exclusión del diagnóstico de CI correctas. Los 48 archivos web del AAB coinciden con el APK probado; instalación y dos arranques del APK llegan al acceso en emulador API 36. Play no informa errores ni reducción del catálogo; mantiene la advertencia de símbolos nativos del proveedor. SHA-256 AAB `7599238D4C727F4E9390871012E3FE17B952D469873193E8BF47D9306776AC45`. [Detalles y límites](BETA-1.15.md).
+
+# Solo app: bloqueo web y beneficios · 1 de diciembre de 2026
+
+Web **https://onlyfachos.webrom.cc** publicada a las 21:19 de Chile con `1.0.0-beta.1.15`. La web ya no abre la aplicación: `/app` y `/demo` redirigen 302 a `/#afiliados` y la API privada responde 403 (`APP_REQUIRED`) a los navegadores, mientras los orígenes nativos (`https://localhost`, `capacitor://localhost`) y el callback de Google siguen operativos. La portada presenta el programa de afiliados con la **versión sin anuncios como beneficio principal** y funciones premium por anunciar, enlaza únicamente la ficha de Google Play y muestra el código de invitación (`/r/<código>` y `?ref=`).
+
+El despliegue creó el respaldo `onlyfachos-app-only-2026-12-02T00-19-20-335Z` y el ensayo de migración confirmó integridad, claves foráneas y las **25 cuentas reales sin cambios**. Salud pública HTTP 200 con `1.0.0-beta.1.15`; portada correcta en Chrome; redirecciones de `/app`, `/demo` y `/r/…` verificadas; login/registro/perfil bloqueados desde web y abiertos desde origen nativo. Las 116 pruebas pasan antes del despliegue. ZIP SHA-256 `27E1A84DDA48E1BE99DFBD1395DFE414E166C5B7D3615CDBC18585B1A3C3A3A5`.
+
+# Afiliados web y Google Play · 1 de diciembre de 2026
+
+Publicados a las 20:42 de Chile el programa de afiliados web y los enlaces de Google Play. Desde «Mi perfil → Programa de afiliados», una cuenta real puede activar y copiar su enlace y consultar registros y confirmaciones por correo o Google. Se atribuye el registro al primer enlace válido abierto en el mismo navegador durante 30 días. La beta gratuita usa el programa como sistema de referidos.
+
+El despliegue creó el respaldo `onlyfachos-web-afiliados-2026-12-01T23-42-00-287Z` y un ensayo de migración con integridad y claves foráneas correctas, conservando 25 cuentas reales. Salud pública HTTP 200, recursos App/Marketing/enlaces idénticos al build probado, API privada de afiliados HTTP 401 sin sesión y ruta de invitaciones HTTP 302 al registro. Chrome mostró el programa y ambos enlaces de Play en la portada pública. Las 114 pruebas y el flujo local de Chrome habían pasado antes del despliegue. ZIP SHA-256 `7D718870496207D801C3FDB0E0B996B29CC0B69377A6DBB259DDA6A53F198D78`.
+
 # Beta abierta y AdMob · 1 de diciembre de 2026
 
 Play Console confirma **1.14 / 10018 activa y disponible para verificadores ilimitados**, con lanzamiento visible del 30 de noviembre y 178 países/regiones. [Participar en la beta](https://play.google.com/apps/testing/com.rigthnder.app). Esto reemplaza la revisión de reactivación pendiente indicada en el historial.

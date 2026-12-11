@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { t } from './locale.mjs';
 import { createSessionStore } from './session-store.mjs';
 import { createApiClient, revokeSession } from './api-client.mjs';
+import { isIosPwaPath, isIosDevice } from './ios-pwa.mjs';
 export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const native = Capacitor.isNativePlatform();
 // The public demo has a memory-only bearer and omits cookies: opening it cannot
@@ -42,6 +43,16 @@ export const setToken = async (token, policy) => {
   }
 };
 export const api = createApiClient({
+  fetch: (url, options) =>
+    fetch(url, {
+      ...options,
+      headers: {
+        ...options.headers,
+        ...(isIosPwaPath() && isIosDevice()
+          ? { 'X-OnlyFachos-PWA': 'ios', 'X-OnlyFachos-iPad': String(navigator.maxTouchPoints > 1) }
+          : {}),
+      },
+    }),
   baseUrl: API_URL,
   native: native || publicDemo,
   sessions,

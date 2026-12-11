@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { adConfig } from '../src/ads-config.mjs';
+import { generateAndroidIcons } from './android-icons.mjs';
 try {
   process.loadEnvFile('.env');
 } catch {}
@@ -48,6 +49,7 @@ function run(args) {
 run([resolve('node_modules/vite/bin/vite.js'), 'build']);
 if (!existsSync(platform)) run([cap, 'add', platform]);
 if (platform === 'android') {
+  await generateAndroidIcons();
   const file = 'android/app/src/main/AndroidManifest.xml';
   let xml = readFileSync(file, 'utf8');
   for (const [name, value] of [

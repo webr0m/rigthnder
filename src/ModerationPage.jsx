@@ -13,6 +13,7 @@ import { api } from './api';
 import { getLanguage, t } from './locale.mjs';
 import { useLanguage } from './LanguagePicker';
 import './moderation.css';
+import ReferenceModeration from './ReferenceModeration';
 
 const reportLabels = {
   pending: 'Pendiente',
@@ -33,15 +34,42 @@ function Status({ children, tone = '' }) {
 }
 
 function LoginRequired() {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function login(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await api('/auth/moderation-login', { method: 'POST', body: data });
+      location.reload();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <main className="moderation-shell">
       <section className="moderation-card moderation-empty">
         <ShieldAlert size={34} />
         <h1>{t('Panel privado')}</h1>
         <p>{t('Inicia sesión con una cuenta autorizada para continuar.')}</p>
-        <a className="button" href="/app">
-          {t('Ir al acceso')}
-        </a>
+        <form className="form" onSubmit={login}>
+          <label>
+            {t('Correo')}
+            <input name="email" type="email" autoComplete="username" required />
+          </label>
+          <label>
+            {t('Contraseña')}
+            <input name="password" type="password" autoComplete="current-password" required />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <button className="button" disabled={busy}>
+            {t('Iniciar sesión')}
+          </button>
+        </form>
       </section>
     </main>
   );
@@ -381,6 +409,7 @@ export default function ModerationPage() {
         <h2>{t('Actividad reciente')}</h2>
         <AuditList items={audit} />
       </section>
+      <ReferenceModeration />
     </main>
   );
 }

@@ -1,5 +1,6 @@
 const pages = new Set([
   '/',
+  '/ios',
   '/app',
   '/demo',
   '/privacidad',

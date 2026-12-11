@@ -2,6 +2,14 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { publicProfile, ownProfile, settingsOf } from './db.mjs';
 import { proposalsFor } from './beta.mjs';
+import { referenceState } from './references.mjs';
+import {
+  PROFILE_PROMPTS,
+  PROMPT_LIMITS,
+  promptByCode,
+  preserveProfilePrompts,
+  communityWithConsent,
+} from './profile-prompts.mjs';
 
 export const PLANS = ['Un café', 'Una cena', 'Un asado', 'Un paseo', 'Sorpréndeme'];
 export const STICKERS = [
@@ -31,6 +39,26 @@ export function makeCommunitySchema(photoSchema) {
       authors: tags.default([]),
       artists: tags.default([]),
       debate: z.string().trim().max(180).default(''),
+      prompts: z
+        .array(
+          z.object({
+            code: z.enum(PROFILE_PROMPTS.map((p) => p.code)),
+            answer: z
+              .string()
+              .trim()
+              .min(1, 'Responde la pregunta o quítala antes de guardar.')
+              .max(PROMPT_LIMITS.answer),
+          }),
+        )
+        .max(PROMPT_LIMITS.count)
+        .superRefine((items, ctx) => {
+          if (new Set(items.map((p) => p.code)).size !== items.length)
+            ctx.addIssue({
+              code: 'custom',
+              message: 'No puedes repetir una pregunta en tu perfil.',
+            });
+        })
+        .optional(),
       partyStance: z.enum(['Milito', 'Simpatizo', 'Ninguno', '']).default(''),
       party: short.default(''),
       years: short.default(''),
@@ -70,6 +98,15 @@ export function makeCommunitySchema(photoSchema) {
           code: 'custom',
           message:
             'Confirma que quieres publicar tus datos opcionales de política y religión, o déjalos vacíos.',
+        });
+      if (
+        p.prompts?.some((item) => promptByCode(item.code)?.category === 'basada') &&
+        !p.sensitiveConsent
+      )
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            'Confirma que quieres publicar tus respuestas sobre política o elige preguntas para conocerte.',
         });
     })
     .transform((p) => ({
@@ -158,6 +195,17 @@ export function mountCommunity(
     const target = publicProfile(any(m.user_a === req.user.id ? m.user_b : m.user_a));
     const messages = messagesFor(m.id),
       last = messages.at(-1);
+    const archive = db
+      .prepare('SELECT * FROM conversation_archives WHERE conversation_id=? AND user_id=?')
+      .get(m.id, req.user.id);
+    const incomingAfterArchive =
+      archive?.archived &&
+      messages.filter((msg) => msg.sender_id !== req.user.id).length > archive.incoming_count;
+    const manuallyArchived = !!archive?.archived && !incomingAfterArchive;
+    const lastActivity = Math.max(
+      last?.created_at || m.created_at,
+      archive?.archived === 0 ? archive.updated_at : 0,
+    );
     return {
       id: m.id,
       profile: target,
@@ -175,7 +223,7 @@ export function mountCommunity(
               )
               .get(m.id, req.user.id)?.read_at || 0),
       ).length,
-      archived: Date.now() - (last?.created_at || m.created_at) > 14 * 86400000,
+      archived: manuallyArchived || Date.now() - lastActivity > 14 * 86400000,
       proposals: proposalsFor(db, m.id),
       basedCount: db
         .prepare(
@@ -184,6 +232,7 @@ export function mountCommunity(
         .get(m.id).n,
       lastMessage: last
         ? {
+            kind: last.kind,
             text:
               last.kind === 'image' ? '📷 Foto' : last.kind === 'audio' ? '🎙 Audio' : last.text,
             createdAt: last.created_at,
@@ -204,7 +253,12 @@ export function mountCommunity(
     };
   }
   app.put('/api/me/community', auth, (req, res) => {
-    const p = parse(req.user.demo ? demoCommunitySchema : communitySchema, req.body);
+    const previous = JSON.parse(req.user.community_json || '{}');
+    const p = parse(
+      req.user.demo ? demoCommunitySchema : communitySchema,
+      communityWithConsent(req.body, previous),
+    );
+    preserveProfilePrompts(p, previous);
     db.prepare('UPDATE users SET community_json=?,photo=? WHERE id=?').run(
       JSON.stringify(p),
       p.photos[0],
@@ -352,6 +406,7 @@ export function mountCommunity(
     const m = accessibleMatch(req, req.params.id);
     res.json({
       ...conversation(req, m),
+      reference: referenceState(db, m, req.user.id, messagesFor(m.id)),
       messages: messagesFor(m.id).map((msg) => ({
         id: msg.id,
         senderId: msg.sender_id,
@@ -363,6 +418,18 @@ export function mountCommunity(
           .all(msg.id),
       })),
     });
+  });
+  app.put('/api/conversations/:id/archive', auth, (req, res) => {
+    const m = accessibleMatch(req, req.params.id);
+    const { archived } = parse(z.object({ archived: z.boolean() }).strict(), req.body);
+    const incoming = db
+      .prepare('SELECT count(*) AS n FROM messages WHERE match_id=? AND sender_id<>?')
+      .get(m.id, req.user.id).n;
+    db.prepare(
+      `INSERT INTO conversation_archives(conversation_id,user_id,archived,incoming_count,updated_at) VALUES(?,?,?,?,?)
+      ON CONFLICT(conversation_id,user_id) DO UPDATE SET archived=excluded.archived,incoming_count=excluded.incoming_count,updated_at=excluded.updated_at`,
+    ).run(m.id, req.user.id, Number(archived), incoming, Date.now());
+    res.json({ ok: true });
   });
   app.post('/api/conversations/:id/messages', auth, (req, res) => {
     const m = accessibleMatch(req, req.params.id);

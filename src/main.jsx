@@ -3,27 +3,21 @@ import { createRoot } from 'react-dom/client';
 const App = lazy(() => import('./App.jsx'));
 const Marketing = lazy(() => import('./Marketing.jsx'));
 const ModerationPage = lazy(() => import('./ModerationPage.jsx'));
+const WebAccountActions = lazy(() => import('./WebAccountActions.jsx'));
+const IosPwa = lazy(() => import('./IosPwa.jsx'));
+import { isIosPwaPath } from './ios-pwa.mjs';
 import AppUpdates from './AppUpdates.jsx';
 import { Capacitor } from '@capacitor/core';
 import { isPageRoute } from '../server/routes.mjs';
 import { t } from './locale.mjs';
-import { isPasswordRecoveryPath } from './app-routes.mjs';
+import { isPasswordRecoveryPath, isEmailVerificationPath } from './app-routes.mjs';
 import './styles.css';
 import './mobile-feed.css';
 import './beta.css';
 import './safe-area.css';
-const demoOnly = /^\/demo\/?$/.test(location.pathname);
 const moderationOnly = /^\/moderation\/?$/.test(location.pathname);
-const authReturn =
-  new URLSearchParams(location.search).has('google') ||
-  new URLSearchParams(location.search).has('oauth_error') ||
-  new URLSearchParams(location.search).has('open');
-const useApp =
-  Capacitor.isNativePlatform() ||
-  demoOnly ||
-  authReturn ||
-  isPasswordRecoveryPath(location.pathname) ||
-  /^\/(app|verificar-correo)\/?$/.test(location.pathname);
+const accountAction =
+  isPasswordRecoveryPath(location.pathname) || isEmailVerificationPath(location.pathname);
 class AppLoaderBoundary extends React.Component {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -61,10 +55,16 @@ createRoot(document.getElementById('root')).render(
             {t('Volver a la portada')}
           </a>
         </main>
+      ) : Capacitor.isNativePlatform() ? (
+        <App />
+      ) : isIosPwaPath() ? (
+        <IosPwa>
+          <App />
+        </IosPwa>
       ) : moderationOnly ? (
         <ModerationPage />
-      ) : useApp ? (
-        <App demoOnly={demoOnly} />
+      ) : accountAction ? (
+        <WebAccountActions />
       ) : (
         <Marketing />
       )}

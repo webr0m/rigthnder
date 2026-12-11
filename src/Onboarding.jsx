@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, X, Camera, Check, LoaderCircle } from 'lucide-react';
 import { Button } from './Shared';
 import { birthdateError, birthdateBounds } from '../server/birthdate.mjs';
 import { registrationDrafts } from './onboarding-store';
+import { mergedWatching } from './watching.mjs';
 
 export async function compressPhoto(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -68,34 +69,51 @@ export function Chips({ label, choices, value, onChange, multiple = false }) {
 }
 export function Tags({ label, suggestions, value, onChange }) {
   const [search, setSearch] = useState('');
+  const keyOf = (v) =>
+    v
+      .trim()
+      .normalize('NFKC')
+      .toLocaleLowerCase('es')
+      .replace(/\s+/g, ' ');
+  const searchKey = keyOf(search);
+  const alreadyAdded = value.some((item) => keyOf(item) === searchKey);
+  const canAdd = !!search.trim() && !alreadyAdded && value.length < 12;
   function add(v) {
     const text = v.trim().slice(0, 60);
-    if (
-      text &&
-      value.length < 12 &&
-      !value.some((item) => item.toLocaleLowerCase() === text.toLocaleLowerCase())
-    )
+    const key = keyOf(text);
+    if (text && value.length < 12 && !value.some((item) => keyOf(item) === key))
       onChange([...value, text]);
     setSearch('');
   }
   return (
     <div className="tag-field">
       <h4>{t(label)}</h4>
-      <input
-        aria-label={t(label)}
-        value={search}
-        maxLength={60}
-        enterKeyHint="done"
-        placeholder={t('Busca o añade el tuyo…')}
-        onChange={(e) => setSearch(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            if (e.nativeEvent.isComposing) return;
-            add(search);
-          }
-        }}
-      />
+      <div className="tag-field-row">
+        <input
+          aria-label={t(label)}
+          value={search}
+          maxLength={60}
+          enterKeyHint="done"
+          placeholder={t('Busca o añade el tuyo…')}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (e.nativeEvent.isComposing) return;
+              add(search);
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="tag-add"
+          aria-label={t('Agregar') + ' ' + t(label)}
+          disabled={!canAdd}
+          onClick={() => add(search)}
+        >
+          {t('Agregar')}
+        </button>
+      </div>
       <div className="chips picked">
         {value.map((v) => (
           <button
@@ -117,7 +135,7 @@ export function Tags({ label, suggestions, value, onChange }) {
               + {v}
             </button>
           ))}
-        {search.trim() && !value.includes(search.trim()) && (
+        {search.trim() && !alreadyAdded && (
           <button type="button" onClick={() => add(search)}>
             {t('+ Añadir «')}
             {search}»
@@ -160,6 +178,7 @@ export default function Onboarding({
   rememberMe = true,
   busy,
   initialStep = 1,
+  referralCode = '',
 }) {
   const restored = !user && initialData?.identity?.email === identity?.email ? initialData : null;
   const [step, setStep] = useState(restored?.step || initialStep),
@@ -167,6 +186,7 @@ export default function Onboarding({
     [birthError, setBirthError] = useState(''),
     [uploading, setUploading] = useState(false);
   const [draft, setDraft] = useState(() => ({
+    referralCode,
     ...restored?.draft,
     name: restored?.draft?.name || user?.name || identity?.name || '',
     birthdate: restored?.draft?.birthdate || user?.birthdate || '',
@@ -177,17 +197,21 @@ export default function Onboarding({
     bio: restored?.draft?.bio || user?.bio?.slice(0, 200) || '',
     lookingFor: restored?.draft?.lookingFor || user?.lookingFor || 'todos',
   }));
-  const [c, setC] = useState(() => ({
-    ...empty,
-    ...user?.community,
-    ...restored?.c,
-    nationalities:
-      restored?.c?.nationalities ||
-      (user?.community?.nationalities?.length ? user.community.nationalities : ['']),
-    photos:
-      restored?.c?.photos ||
-      (user?.community?.photos?.length ? user.community.photos : user?.photo ? [user.photo] : []),
-  }));
+  const [c, setC] = useState(() => {
+    const base = {
+      ...empty,
+      ...user?.community,
+      ...restored?.c,
+      nationalities:
+        restored?.c?.nationalities ||
+        (user?.community?.nationalities?.length ? user.community.nationalities : ['']),
+      photos:
+        restored?.c?.photos ||
+        (user?.community?.photos?.length ? user.community.photos : user?.photo ? [user.photo] : []),
+    };
+    // One "watching" field: existing streamers and creators are merged in the form.
+    return { ...base, streamers: mergedWatching(base.streamers, base.creators), creators: [] };
+  });
   const [terms, setTerms] = useState(restored?.terms || !!user),
     [consent, setConsent] = useState(restored?.consent || !!user),
     [needsGoogle, setNeedsGoogle] = useState(reauthenticate),
@@ -575,7 +599,7 @@ export default function Onboarding({
             onChange={(v) => update('artists', v)}
           />
           <Tags
-            label={t('STREAMERS QUE VES')}
+            label={t('STREAMERS E INFLUENCERS')}
             suggestions={[
               'La Cofradía',
               'Mises TV',
@@ -585,12 +609,6 @@ export default function Onboarding({
             ]}
             value={c.streamers}
             onChange={(v) => update('streamers', v)}
-          />
-          <Tags
-            label={t('INFLUENCERS')}
-            suggestions={[]}
-            value={c.creators}
-            onChange={(v) => update('creators', v)}
           />
           <Tags
             label={t('ESCRITORES Y PENSADORES')}
@@ -789,6 +807,18 @@ export default function Onboarding({
               }
             />
           </div>
+          {!user && (
+            <label>
+              {t('Código o enlace de invitación (opcional)')}
+              <input
+                value={draft.referralCode || ''}
+                maxLength={200}
+                onChange={(e) => field('referralCode', e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+              />
+            </label>
+          )}
           <label className="checkbox-label">
             <input
               type="checkbox"

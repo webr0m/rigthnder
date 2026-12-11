@@ -1,0 +1,16 @@
+Modo: herramienta integrada ImageGen.
+
+Use case: ads-marketing. Make VERSION TWO of the attached OnlyFachos Instagram Story advertisement, vertical 9:16, ideally 1080x1920. Use the attached finished advertisement as an EDIT TARGET and brand/composition reference. Produce a polished complete new advertisement with a more glamorous, flirtatious adult fashion model and a MUCH MORE DIRECT call to action.
+PRESERVE: exact official yellow F logo, ONLYFACHOS wordmark treatment, bold condensed type, black #0d0d11 and yellow #ffda00 palette, the smartphone showing the dating app, the EMPTY yellow-bordered rounded rectangle for an Instagram link sticker in the lower panel, and the Google Play/iOS availability line. Keep the empty rectangle wide and completely blank.
+CHANGE MODEL AND STYLING: a fictional clearly adult woman aged about 30, exceptionally beautiful, long voluminous dark hair, striking eyes, refined evening makeup, stylish fitted black satin cocktail dress with tasteful neckline and an open back partially seen in a graceful three-quarter pose. Confident fashion-campaign gaze toward the camera, slight playful smile, hand holding her phone visibly showing OnlyFachos with fictional adult male profile and yellow controls. Glamorous and alluring mainstream nightlife fashion, fully clothed. Natural realistic anatomy and skin, photographic luxury studio lighting with golden rim light, moody black and warm gold bokeh background. Mid-thigh-up framing to give the dress and confident pose more presence, while leaving space for all typography. The overall visual should be attractive, sophisticated and unmistakably advertising for dating and friendship.
+REPLACE the previous headline/copy with this exact Spanish copy, beautifully typeset, bold and extremely legible:
+'PUBLICIDAD' (small upper label)
+'ONLYFACHOS' (prominent brand beside official F logo)
+'DEJA DE MIRAR.' (large top headline)
+'EMPIEZA A CONECTAR.' (large yellow-highlighted second headline)
+'Pareja o amistad. Da el primer paso.'
+'¿Hablamos?' (small playful handwritten campaign phrase near model)
+'ENTRA A ONLYFACHOS' (large conversion CTA above the blank link rectangle)
+'Disponible en Google Play y iOS' (below rectangle)
+'Solo mayores de 18 años' (small footer)
+Ensure the CTA is dominant and the composition reads clearly on a phone. Keep crucial content clear of Instagram UI, generous safe margin at top/bottom. No text/URL/icons inside the reserved link rectangle. Do not add App Store badges, fake ratings, notifications or invented guarantees. One finished advertising image only.

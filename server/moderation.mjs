@@ -133,6 +133,69 @@ export function mountModeration(app, db, { auth, origins, parse }) {
   const requireModerator = moderatorOnly(auth);
   const adminOrigin = originGuard(origins);
 
+  app.get('/api/moderation/references', requireModerator, (req, res) => {
+    const query = parse(
+      z.object({
+        status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
+        offset: z.coerce.number().int().min(0).max(100000).default(0),
+      }),
+      req.query,
+    );
+    const rows = db
+      .prepare(
+        `SELECT r.id,r.text,r.text_status AS status,r.qualities_json,r.anonymous,r.created_at AS createdAt,
+      a.name AS authorName,t.name AS targetName,t.gender AS targetGender
+      FROM profile_references r JOIN users a ON a.id=r.author_id JOIN users t ON t.id=r.target_id
+      WHERE r.deleted_at IS NULL AND r.text_status=? AND a.demo=0 AND t.demo=0
+      ORDER BY r.created_at,r.id LIMIT 31 OFFSET ?`,
+      )
+      .all(query.status, query.offset);
+    res.json({
+      references: rows
+        .slice(0, 30)
+        .map(({ qualities_json, ...r }) => ({ ...r, qualities: JSON.parse(qualities_json) })),
+      more: rows.length > 30,
+    });
+  });
+  app.patch('/api/moderation/references/:id', requireModerator, adminOrigin, (req, res) => {
+    const input = parse(
+      z
+        .object({
+          status: z.enum(['approved', 'rejected']),
+          reason: z.string().trim().min(3).max(500),
+        })
+        .strict(),
+      req.body,
+    );
+    const row = db
+      .prepare(
+        `SELECT r.* FROM profile_references r JOIN users a ON a.id=r.author_id JOIN users t ON t.id=r.target_id WHERE r.id=? AND r.deleted_at IS NULL AND r.text<>'' AND a.demo=0 AND t.demo=0`,
+      )
+      .get(req.params.id);
+    if (!row) return res.status(404).json({ error: 'Referencia no disponible.' });
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('UPDATE profile_references SET text_status=? WHERE id=?').run(
+        input.status,
+        row.id,
+      );
+      recordAudit(db, {
+        actorId: req.user.id,
+        targetId: row.target_id,
+        action: 'reference_text',
+        fromStatus: row.text_status,
+        toStatus: input.status,
+        reason: input.reason,
+        metadata: { referenceId: row.id },
+      });
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    res.json({ ok: true });
+  });
+
   app.get('/api/moderation/me', requireModerator, (req, res) => {
     res.json({ role: req.user.moderation_role, email: req.user.email });
   });

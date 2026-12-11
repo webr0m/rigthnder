@@ -1,4 +1,31 @@
-// Notifications only. Never cache account pages, profiles or private API data.
+// Cache only the public offline notice. Account pages and API data stay network-only.
+const offlineCache = 'onlyfachos-offline-v1';
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(offlineCache)
+      .then((cache) => cache.add('/ios/offline.html'))
+      .then(() => self.skipWaiting()),
+  );
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith('onlyfachos-offline-') && key !== offlineCache)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate' && /^\/ios\/?$/.test(new URL(event.request.url).pathname))
+    event.respondWith(fetch(event.request).catch(() => caches.match('/ios/offline.html')));
+});
 self.addEventListener('push', (event) => {
   let payload;
   try {
@@ -15,7 +42,7 @@ self.addEventListener('push', (event) => {
         ? payload.tag
         : 'onlyfachos',
       data: {
-        url: '/?open=chats',
+        url: '/ios/?open=chats',
         testId: typeof payload.data?.testId === 'string' ? payload.data.testId : undefined,
       },
     }),
@@ -32,19 +59,15 @@ self.addEventListener('notificationclick', (event) => {
           // The promotional one-page site has no app message listener. Open
           // the application before focusing it instead of silently dropping
           // notification clicks on a landing-page tab.
-          if (
-            !/^\/app\/?$/.test(url.pathname) &&
-            !url.searchParams.has('google') &&
-            !url.searchParams.has('open')
-          ) {
+          if (!/^\/ios\/?$/.test(url.pathname)) {
             if (/^\/demo\/?$/.test(url.pathname)) continue;
-            await client.navigate('/app?open=chats');
+            await client.navigate('/ios/?open=chats');
           }
           await client.focus();
           client.postMessage({ type: 'onlyfachos:open-chats' });
           return;
         }
-      await self.clients.openWindow('/app?open=chats');
+      await self.clients.openWindow('/ios/?open=chats');
     })(),
   );
 });

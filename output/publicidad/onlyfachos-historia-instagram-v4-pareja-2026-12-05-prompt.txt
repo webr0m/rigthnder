@@ -1,0 +1,16 @@
+Modo: herramienta integrada ImageGen.
+
+Use case: ads-marketing. EDIT the attached OnlyFachos Instagram Story advertisement into a NEW TWO-MODEL VERSION, vertical 9:16, ideally 1080x1920. A complete professional Spanish commercial.
+PRESERVE faithfully: official yellow F icon, ONLYFACHOS wordmark style, black #0d0d11 / vivid yellow #ffda00 / warm white palette, bold condensed commercial typography, dark/gold bokeh background, prominent CTA and the completely EMPTY broad dark rounded rectangle with thin yellow outline for a clickable Instagram link sticker in the bottom section. Preserve Google Play/iOS availability line and adult footer.
+NEW HERO: TWO equally beautiful fictional clearly ADULT fashion models around age 30, one man and one woman, TOGETHER in the main portrait, both with equal visual importance. Handsome athletic dark-haired man, well-groomed short beard, fitted black shirt with sleeves rolled up and top two buttons casually undone. Gorgeous long-haired brunette woman, stylish fitted black satin evening dress with tasteful neckline, refined makeup, subtle gold earrings. Glamorous, alluring, romantic nightlife advertising. Fully clothed, realistic skin and anatomy. They stand naturally close side by side in a relaxed confident pose, shoulders lightly touching, playful warm smiles and inviting eye contact with camera; chemistry without kissing. The woman holds one smartphone between them, clearly displaying OnlyFachos dark app interface with yellow controls and a simple profile card, her hand anatomically correct. Waist-up or mid-thigh-up photographic composition, golden rim lights, premium lounge ambience. Both faces visible unobstructed, no awkward tangling of arms.
+REPLACE previous headline/copy with the following exact Spanish text, carefully typeset and readable on a mobile screen:
+'PUBLICIDAD' (small top label)
+'ONLYFACHOS' (official brand next to F icon)
+'¿SOLO VAS A MIRAR?' (large headline)
+'ATRÉVETE A CONECTAR.' (large second headline on yellow highlight)
+'Busca pareja o amistad. Da el primer paso.'
+'La química empieza con un hola.' (small playful campaign line near models, not a user testimonial)
+'ENTRA A ONLYFACHOS' (large bold lower CTA)
+'Disponible en Google Play y iOS' (below link area)
+'Solo mayores de 18 años' (small footer)
+Clear hierarchy: branding and headline at top, both attractive models together in central section with smartphone, CTA above the empty rectangle, platform line/footer below rectangle. Keep the entire blank rectangle available for later sticker placement: no words, placeholder text, icons or URLs inside it. Use safe margins for Instagram UI. No App Store badge, ratings, guarantees, fake testimonials or extra text. Produce ONE premium finished advertisement.

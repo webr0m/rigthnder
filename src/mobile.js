@@ -5,6 +5,7 @@ import { api, API_URL } from './api';
 import { createAdsController } from './ads-controller.mjs';
 import { adConfig } from './ads-config.mjs';
 import { device } from './native-device.mjs';
+import { isIosPwaPath } from './ios-pwa.mjs';
 let verifier = '';
 const flowKey = 'onlyfachos-google-flow',
   pendingKey = 'onlyfachos-google-pending';
@@ -74,12 +75,14 @@ export async function linkGoogle(password) {
     body: { password, native, challenge },
   });
   if (native) await Browser.open({ url: result.url });
-  else window.location.assign(result.url);
+  else window.location.assign(result.url + (isIosPwaPath() ? '&pwa=ios' : ''));
 }
 export async function googleLogin(rememberMe = true) {
   const rememberQuery = 'rememberMe=' + (rememberMe ? '1' : '0');
   if (!Capacitor.isNativePlatform()) {
-    window.location.assign(API_URL + '/api/auth/google?' + rememberQuery);
+    window.location.assign(
+      API_URL + '/api/auth/google?' + rememberQuery + (isIosPwaPath() ? '&pwa=ios' : ''),
+    );
     return;
   }
   if (!API_URL.startsWith('https://'))

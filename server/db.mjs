@@ -148,6 +148,17 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS affiliates (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      code TEXT NOT NULL UNIQUE
+    );
+    CREATE TABLE IF NOT EXISTS affiliate_registrations (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      affiliate_id TEXT NOT NULL REFERENCES affiliates(user_id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      CHECK(user_id <> affiliate_id)
+    );
+    CREATE INDEX IF NOT EXISTS affiliate_registrations_owner ON affiliate_registrations(affiliate_id);
     CREATE TABLE IF NOT EXISTS password_resets (
       token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       credential_hash TEXT NOT NULL, expires_at INTEGER NOT NULL
@@ -201,6 +212,19 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
       reason TEXT NOT NULL, created_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending'
     );
     CREATE INDEX IF NOT EXISTS messages_match_time ON messages(match_id,created_at);
+    CREATE TABLE IF NOT EXISTS profile_references (
+      id TEXT PRIMARY KEY,
+      author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      target_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      qualities_json TEXT NOT NULL,
+      text TEXT NOT NULL DEFAULT '',
+      text_status TEXT NOT NULL DEFAULT 'none' CHECK(text_status IN ('none','pending','approved','rejected')),
+      anonymous INTEGER NOT NULL DEFAULT 0 CHECK(anonymous IN (0,1)),
+      hidden INTEGER NOT NULL DEFAULT 0 CHECK(hidden IN (0,1)),
+      created_at INTEGER NOT NULL, deleted_at INTEGER,
+      UNIQUE(author_id,target_id), CHECK(author_id != target_id)
+    );
+    CREATE INDEX IF NOT EXISTS profile_references_target ON profile_references(target_id,created_at);
     CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
     CREATE TABLE IF NOT EXISTS oauth_states (state_hash TEXT PRIMARY KEY, native INTEGER NOT NULL, challenge TEXT, expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS oauth_pending (ticket_hash TEXT PRIMARY KEY, payload TEXT NOT NULL, expires_at INTEGER NOT NULL);
@@ -267,6 +291,14 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
       conversation_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       read_at INTEGER NOT NULL, PRIMARY KEY(conversation_id,user_id)
+    );
+    CREATE TABLE IF NOT EXISTS conversation_archives (
+      conversation_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      archived INTEGER NOT NULL CHECK(archived IN (0,1)),
+      incoming_count INTEGER NOT NULL CHECK(incoming_count>=0),
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY(conversation_id,user_id)
     );
     CREATE TABLE IF NOT EXISTS profile_visits (
       target_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

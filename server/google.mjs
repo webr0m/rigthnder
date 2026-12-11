@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 const scryptAsync = promisify(scrypt);
 import { z } from 'zod';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
+import { clearAffiliateInvitation, recordAffiliateRegistration } from './affiliates.mjs';
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 const cookieValue = (req, name) =>
   req.headers.cookie
@@ -167,7 +168,7 @@ export function mountGoogleAuth(
       res.redirect(
         saved.native
           ? 'com.rigthnder.app://auth?error=' + encodeURIComponent(message)
-          : config.publicUrl + '/?oauth_error=' + encodeURIComponent(message),
+          : config.publicUrl + '/ios/?oauth_error=' + encodeURIComponent(message),
       );
     if (!enabled || req.query.error || typeof req.query.code !== 'string')
       return fail('Se canceló el acceso con Google.');
@@ -223,7 +224,7 @@ export function mountGoogleAuth(
         ).run(info.sub, Date.now(), user.id);
         return saved.native
           ? nativeHandoff(res, saved, { linked: true })
-          : res.redirect(config.publicUrl + '/?google=linked');
+          : res.redirect(config.publicUrl + '/ios/?google=linked');
       }
       refreshSuspensions(db);
       const existing = db
@@ -268,7 +269,7 @@ export function mountGoogleAuth(
       }
       if (existing) session(res, existing, !!saved.remember_me);
       else res.cookie('rigthnder_google_pending', payload.ticket, pendingCookieOptions);
-      res.redirect(config.publicUrl + (existing ? '/?google=ok' : '/?google=complete'));
+      res.redirect(config.publicUrl + (existing ? '/ios/?google=ok' : '/ios/?google=complete'));
     } catch (error) {
       fail(
         error.code === 'ACCOUNT_RESTRICTED'
@@ -352,15 +353,22 @@ export function mountGoogleAuth(
         bio: z.string().trim().max(200).default(''),
         occupation: z.string().trim().max(80).default(''),
         lookingFor: z.enum(['mujer', 'hombre', 'otro', 'todos']).default('todos'),
+        referralCode: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{22}$/)
+          .optional(),
       }),
       req.body,
     );
     const identity = JSON.parse(row.payload),
       id = randomUUID(),
       now = new Date().toISOString();
+    db.exec('BEGIN IMMEDIATE');
     try {
       db.prepare(
-        `INSERT INTO users (id,email,google_sub,email_verified_at,name,birthdate,gender,city,values_json,interests_json,consent_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO users (id,email,google_sub,email_verified_at,name,birthdate,gender,city,
+          values_json,interests_json,consent_at,created_at,community_json,photo,bio,occupation,
+          looking_for,settings_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       ).run(
         id,
         identity.email,
@@ -370,33 +378,29 @@ export function mountGoogleAuth(
         p.birthdate,
         p.gender,
         p.city,
-        JSON.stringify(['Libertad']),
+        JSON.stringify(p.community ? [] : ['Libertad']),
         JSON.stringify(['Café']),
         now,
         now,
+        JSON.stringify(p.community || {}),
+        p.community?.photos[0] ?? '',
+        p.community ? p.bio : '',
+        p.community ? p.occupation : '',
+        p.community ? p.lookingFor : 'todos',
+        JSON.stringify({ appearance: p.appearance, language: p.language }),
       );
-    } catch {
-      return res
-        .status(409)
-        .json({ error: 'Ese correo ya tiene una cuenta. Vuelve a iniciar sesión.' });
+      recordAffiliateRegistration(db, req, id);
+      db.prepare('DELETE FROM oauth_pending WHERE ticket_hash=?').run(hash(ticket));
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      if (error.message.includes('UNIQUE'))
+        return res
+          .status(409)
+          .json({ error: 'Ese correo ya tiene una cuenta. Vuelve a iniciar sesión.' });
+      throw error;
     }
-    if (p.community)
-      db.prepare(
-        'UPDATE users SET community_json=?,photo=?,bio=?,occupation=?,looking_for=?,values_json=? WHERE id=?',
-      ).run(
-        JSON.stringify(p.community),
-        p.community.photos[0],
-        p.bio,
-        p.occupation,
-        p.lookingFor,
-        '[]',
-        id,
-      );
-    db.prepare('DELETE FROM oauth_pending WHERE ticket_hash=?').run(hash(ticket));
-    db.prepare('UPDATE users SET settings_json=? WHERE id=?').run(
-      JSON.stringify({ appearance: p.appearance, language: p.language }),
-      id,
-    );
+    clearAffiliateInvitation(req, res, production);
     res.clearCookie('rigthnder_google_pending', pendingCookieOptions);
     res
       .status(201)

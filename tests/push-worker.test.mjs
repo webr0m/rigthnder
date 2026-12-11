@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 test('notification clicks open chats from the promotional page and preserve an existing app', async () => {
-  for (const path of ['/', '/app', '/demo', null]) {
+  for (const path of ['/', '/ios/', '/demo', null]) {
     const actions = [],
       listeners = {};
     const client = {
@@ -30,9 +30,10 @@ test('notification clicks open chats from the promotional page and preserve an e
       waitUntil: (promise) => (pending = promise),
     });
     await pending;
-    if (path === '/') assert.deepEqual(actions[0], ['navigate', '/app?open=chats']);
-    if (path === '/app')
+    if (path === '/') assert.deepEqual(actions[0], ['navigate', '/ios/?open=chats']);
+    if (path === '/ios/')
       assert.deepEqual(actions, [['focus'], ['message', 'onlyfachos:open-chats']]);
-    if (path === '/demo' || path === null) assert.deepEqual(actions, [['open', '/app?open=chats']]);
+    if (path === '/demo' || path === null)
+      assert.deepEqual(actions, [['open', '/ios/?open=chats']]);
   }
 });

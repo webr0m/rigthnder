@@ -1,0 +1,84 @@
+.ios-install {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.ios-install-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ios-install-trigger svg {
+  flex-shrink: 0;
+}
+.ios-install-trigger:focus-visible,
+.ios-install-panel a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.ios-install-panel {
+  margin-top: 14px;
+  padding: 20px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  line-height: 1.6;
+}
+.ios-install-panel h2 {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+.ios-install-panel ol {
+  margin: 0;
+  padding-left: 24px;
+}
+.ios-install-panel li + li {
+  margin-top: 12px;
+}
+.ios-install-panel li svg {
+  display: inline;
+  vertical-align: middle;
+}
+.ios-install-panel a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ios-install-panel p {
+  margin: 16px 0 0;
+}
+.marketing .ios-install {
+  margin: 18px 0 0;
+  max-width: 44ch;
+}
+.marketing .m-hero {
+  height: auto;
+  max-height: none;
+}
+.marketing .ios-install-panel {
+  background: #10100ff2;
+}
+.marketing .ios-install-trigger {
+  color: var(--m-gold);
+  width: 100%;
+}
+.marketing .ios-install-panel h2 {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+.marketing .ios-install-panel a {
+  text-decoration: underline;
+}

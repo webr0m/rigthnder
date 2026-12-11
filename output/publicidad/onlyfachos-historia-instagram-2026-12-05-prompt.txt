@@ -1,0 +1,20 @@
+Modo: herramienta integrada image_gen.
+Referencias: public/icons/icon-512.png y .qa/community-review-dark.png.
+
+Create one professional Spanish advertising graphic for the dating and friendship app ONLYFACHOS, vertical Instagram story, exact 9:16 aspect ratio (1080x1920 ideal).
+Official brand reference image 1: preserve its yellow slanted shape and black F icon faithfully. Reference image 2: only app colors and rounded UI style. Do not copy its people or profile details.
+Premium photographic campaign, almost-black #0d0d11, bright yellow #ffda00, warm white, dark card surfaces. Large condensed bold typography like Anton, clean supporting type like Manrope. Official icon and wordmark prominently at top, ONLY white, FACHOS black on yellow.
+Central hero: a beautiful fictional adult woman around 30, long brunette hair, warm smile, natural realistic skin, elegant black sleeveless evening dress, graceful confident fashion pose, subtle gold earrings. Waist-up lifestyle portrait in a softly blurred contemporary cafe with warm gold light. She holds a smartphone comfortably while using OnlyFachos, looking happily toward viewer. Correct hands. The screen is angled toward viewer and shows a simple dark app interface with yellow branding, a fictional adult male profile and 'Escribir' button. A polished, friendly, romantic, aspirational commercial for finding a partner or friends.
+Composition must emphasize advertising typography, brand and CTA as well as the beautiful woman. Headline top, model middle, dark uncluttered CTA panel below. Keep all text fully legible and within safe margins (90px sides, 150px top and bottom).
+Exact copy, no extra copy:
+'PUBLICIDAD' (small)
+'ONLYFACHOS' (brand)
+'¿AMOR O AMISTAD?' (large headline)
+'EMPIEZA CON UN HOLA.' (strong second line)
+'Conoce personas que van contigo.'
+'¿Y si conectamos?' (small campaign phrase near woman)
+'ENTRA A ONLYFACHOS' (bold lower CTA)
+'Disponible en Google Play y iOS'
+'Solo mayores de 18 años' (small footer)
+Leave an entirely EMPTY wide rounded rectangular area with thin yellow border and solid dark interior below CTA, around x180–900 y1550–1670 on 1080x1920, for the user to add an Instagram link sticker later. No placeholder, no URL or text inside. Platform text below empty rectangle. All essentials must fit story safe areas.
+No App Store badge, no ratings, no invented promises or statistics, no fake messages. iOS is a web app, so mention iOS only. Deliver one polished complete commercial image.

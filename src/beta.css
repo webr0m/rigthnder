@@ -187,6 +187,19 @@ progress::-webkit-progress-value {
   letter-spacing: 1px;
   color: var(--muted);
 }
+.affiliate-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.affiliate-benefits {
+  padding: 16px;
+}
+.affiliate-benefits h3 {
+  margin: 0 0 10px;
+}
+.affiliate-benefits p {
+  margin: 0;
+}
 .pro-banner {
   width: 100%;
   background: var(--gold);
@@ -902,4 +915,397 @@ progress::-webkit-progress-value {
 :root[data-theme='light'] .completeness > strong,
 :root[data-theme='light'] .beta-identity small {
   color: #806400;
+}
+
+/* Mi perfil, fase 2: keep these styles scoped to the account and its editor. */
+.account-beta {
+  max-width: 540px;
+}
+.account-beta > .beta-heading {
+  margin-bottom: 18px;
+}
+.account-beta .beta-identity {
+  flex-direction: row;
+  text-align: left;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.account-beta .account-avatar-button {
+  flex: 0 0 76px;
+  padding: 0;
+  border-radius: 14px;
+}
+.account-beta .account-avatar {
+  width: 76px;
+  height: 84px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  object-fit: cover;
+}
+.account-beta .beta-identity h2 {
+  font-size: 27px;
+  line-height: 1.15;
+}
+.account-beta .beta-identity p {
+  font-size: 11px;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.account-beta .current-tag {
+  color: var(--text);
+}
+.account-beta .beta-actions .button {
+  min-height: 44px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+:root[data-theme='light'] .account-beta .beta-actions > .button:first-child {
+  background: #111116;
+  color: var(--gold);
+}
+.account-beta .completeness {
+  padding: 14px;
+  gap: 8px;
+  border-radius: 12px;
+}
+.account-beta .completeness > b {
+  font-size: 12px;
+  align-self: center;
+}
+.account-beta .completeness > strong {
+  font-size: 24px;
+}
+.account-beta .completion-next {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  min-height: 36px;
+  font-size: 11px;
+  text-decoration: none;
+}
+.account-beta .account-stats {
+  gap: 8px;
+  margin: 14px 0;
+}
+.account-beta .account-stats > div {
+  border-radius: 10px;
+  padding: 13px 4px;
+  min-width: 0;
+}
+.account-beta .account-stats b {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+.account-beta .account-stats-error {
+  margin: 0 0 14px;
+}
+.account-beta .pro-banner {
+  border-radius: 12px;
+  padding: 14px 12px;
+  gap: 10px;
+}
+.account-beta .pro-banner > span {
+  min-width: 0;
+}
+.account-beta .pro-banner b {
+  font-size: 18px;
+}
+.account-beta .pro-banner small {
+  font-size: 10px;
+}
+:root[data-theme='light'] .account-beta .pro-banner {
+  background: #111116;
+  color: #fff;
+}
+:root[data-theme='light'] .account-beta .pro-banner > svg:first-child {
+  color: var(--gold);
+}
+.account-beta .beta-photos {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.account-beta .beta-photos button {
+  border-radius: 9px;
+}
+.account-beta .beta-photos button:first-child {
+  border-color: var(--gold);
+}
+.account-beta .beta-group {
+  border-radius: 12px;
+}
+.account-beta .beta-row {
+  padding: 14px 13px;
+  min-height: 68px;
+}
+.account-beta .beta-row > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-beta .beta-row > span:last-child {
+  flex-shrink: 0;
+}
+.profile-extras {
+  width: min(100%, 540px);
+}
+.profile-extras .form > h1 {
+  margin: 0;
+  font-size: 30px;
+}
+.profile-extras-fields {
+  min-width: 0;
+  padding: 14px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.profile-extras-fields legend {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.profile-language-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 6px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+.profile-extras .profile-language-row label {
+  min-width: 0;
+  margin: 0;
+}
+.profile-extras .profile-language-row input,
+.profile-extras .profile-language-row select {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 6px;
+  font-size: 13px;
+}
+.profile-extras .text-link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.profile-country-count,
+.profile-country-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profile-country-count {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.profile-country-count b {
+  font: 24px var(--display);
+}
+.profile-country-input input {
+  min-width: 0;
+  flex: 1;
+}
+.profile-country-input > button {
+  background: var(--gold);
+  color: #111116;
+  padding: 10px;
+  border-radius: 7px;
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.profile-country-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.profile-country-tags button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--gold);
+  color: #111116;
+  padding: 5px 8px;
+  border-radius: 6px;
+  min-height: 36px;
+  font-size: 12px;
+}
+.profile-extras-actions {
+  display: grid;
+  gap: 6px;
+}
+.profile-extras-actions > .text-link {
+  justify-content: center;
+}
+
+.profile-prompts > .hint {
+  margin: 0 0 12px;
+}
+.profile-prompt-card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 10px 0;
+}
+.profile-prompt-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.profile-extras .profile-prompt-title label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 19px/1.3 var(--display);
+  overflow-wrap: anywhere;
+}
+.profile-extras .profile-prompt-card textarea {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  font-size: 14px;
+}
+.profile-prompt-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+}
+.profile-prompt-empty {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.profile-prompt-empty:hover {
+  border-color: var(--gold);
+}
+.prompt-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 12px;
+}
+.prompt-picker-modal .modal-heading {
+  flex-shrink: 0;
+}
+.prompt-picker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 14px;
+}
+.prompt-categories {
+  flex-shrink: 0;
+}
+.prompt-categories button {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 11px;
+}
+.prompt-choices {
+  overflow-y: auto;
+  max-height: 44dvh;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 3px;
+}
+.prompt-choices > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 12px;
+  min-height: 52px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.prompt-choices > button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #111116;
+  border-color: #111116;
+}
+.prompt-choices small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+}
+.prompt-picker-actions {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.prompt-picker-actions > .text-link {
+  justify-content: center;
+}
+.profile-public-prompt p {
+  font: 24px/1.4 var(--display);
+  margin: 14px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .modal-backdrop:has(.prompt-picker-modal) {
+    align-items: flex-end;
+    padding-bottom: var(--app-safe-bottom);
+  }
+  .prompt-picker-modal {
+    border-radius: 18px 18px 0 0;
+  }
+}
+@media (max-width: 360px) {
+  .account-beta {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .account-beta .account-avatar-button {
+    flex-basis: 62px;
+  }
+  .account-beta .account-avatar {
+    width: 62px;
+    height: 72px;
+  }
+  .account-beta .beta-identity h2 {
+    font-size: 23px;
+  }
+  .account-beta .beta-actions .button {
+    font-size: 11px;
+    padding: 9px 7px;
+    gap: 5px;
+  }
+  .profile-extras {
+    padding: 14px;
+  }
+  .profile-extras-fields {
+    padding: 10px;
+  }
 }

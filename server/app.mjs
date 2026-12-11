@@ -9,8 +9,10 @@ import { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import { ageOf, publicProfile, ownProfile, settingsOf, VALUES, INTERESTS } from './db.mjs';
 import { mountBeta } from './beta.mjs';
+import { mountReferences } from './references.mjs';
 import { mountGoogleAuth } from './google.mjs';
 import { makeCommunitySchema, mountCommunity } from './community.mjs';
+import { preserveProfilePrompts, communityWithConsent } from './profile-prompts.mjs';
 import { birthdateError } from './birthdate.mjs';
 import { mountRecovery } from './recovery.mjs';
 import { createRecoveryMailer } from './mail.mjs';
@@ -20,6 +22,13 @@ import manifest from '../package.json' with { type: 'json' };
 import { createPushService, mountPush } from './push.mjs';
 import { mountModeration } from './moderation.mjs';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
+import { appOnlyApi, iosPageOnly } from './web-access.mjs';
+import { mountAdvertica } from './advertica.mjs';
+import {
+  clearAffiliateInvitation,
+  mountAffiliates,
+  recordAffiliateRegistration,
+} from './affiliates.mjs';
 
 const scryptAsync = promisify(scrypt);
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -176,6 +185,8 @@ export function createApp(db, options = {}) {
 
   // Reject abusive traffic before allocating/parsing its JSON body.
   app.use(express.json({ limit: '3mb', inflate: false }));
+  app.use('/api', appOnlyApi);
+  app.use('/ios', iosPageOnly);
   const getUser = (id) => db.prepare('SELECT * FROM users WHERE id=? AND seed=0').get(id);
   const getAny = (id) => db.prepare('SELECT * FROM users WHERE id=?').get(id);
   const blocked = (a, b) =>
@@ -297,6 +308,8 @@ export function createApp(db, options = {}) {
   app.get('/api/health', (_req, res) =>
     res.json({ ok: true, name: 'OnlyFachos', version: manifest.version, demoEnabled }),
   );
+  mountAffiliates(app, db, { auth, production });
+  mountAdvertica(app, options.advertica);
   const googleEnabled = mountGoogleAuth(app, db, {
     auth,
     production,
@@ -411,6 +424,10 @@ export function createApp(db, options = {}) {
         city: z.string().trim().min(2).max(60),
         gender: z.enum(['mujer', 'hombre']),
         verificationFlow: z.boolean().default(false),
+        referralCode: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{22}$/)
+          .optional(),
       }),
       req.body,
     );
@@ -418,10 +435,13 @@ export function createApp(db, options = {}) {
       key = await scryptAsync(data.password, salt, 64);
     const id = randomUUID(),
       now = new Date().toISOString();
+    db.exec('BEGIN IMMEDIATE');
     try {
       db.prepare(
-        `INSERT INTO users (id,email,password,name,birthdate,gender,city,values_json,interests_json,consent_at,created_at,email_verification_required)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO users (id,email,password,name,birthdate,gender,city,values_json,
+          interests_json,consent_at,created_at,email_verification_required,
+          community_json,photo,bio,occupation,looking_for,settings_json)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       ).run(
         id,
         data.email,
@@ -430,35 +450,29 @@ export function createApp(db, options = {}) {
         data.birthdate,
         data.gender,
         data.city,
-        JSON.stringify(['Libertad']),
+        JSON.stringify(data.community ? [] : ['Libertad']),
         JSON.stringify(['Café']),
         now,
         now,
         emailVerificationEnabled ? 1 : 0,
+        JSON.stringify(data.community || {}),
+        data.community?.photos[0] ?? '',
+        data.community ? data.bio : '',
+        data.community ? data.occupation : '',
+        data.community ? data.lookingFor : 'todos',
+        JSON.stringify({ appearance: data.appearance, language: data.language }),
       );
+      recordAffiliateRegistration(db, req, id);
+      db.exec('COMMIT');
     } catch (error) {
+      db.exec('ROLLBACK');
       if (error.message.includes('UNIQUE'))
         return res
           .status(409)
           .json({ error: 'No se pudo crear la cuenta. Prueba iniciar sesión o usa otro correo.' });
       throw error;
     }
-    if (data.community)
-      db.prepare(
-        'UPDATE users SET community_json=?,photo=?,bio=?,occupation=?,looking_for=?,values_json=? WHERE id=?',
-      ).run(
-        JSON.stringify(data.community),
-        data.community.photos[0],
-        data.bio,
-        data.occupation,
-        data.lookingFor,
-        '[]',
-        id,
-      );
-    db.prepare('UPDATE users SET settings_json=? WHERE id=?').run(
-      JSON.stringify({ appearance: data.appearance, language: data.language }),
-      id,
-    );
+    clearAffiliateInvitation(req, res, production);
     const created = getUser(id);
     if (emailVerificationEnabled) {
       issueEmailVerification(db, recoveryMailer, created, data.language);
@@ -476,7 +490,7 @@ export function createApp(db, options = {}) {
     }
     res.status(201).json(session(res, created, data.rememberMe));
   });
-  app.post('/api/auth/login', async (req, res) => {
+  app.post(['/api/auth/login', '/api/auth/moderation-login'], async (req, res) => {
     const data = parse(
       z.object({
         email: z
@@ -498,6 +512,11 @@ export function createApp(db, options = {}) {
       getUser(user.id)?.password !== user.password
     )
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
+    if (
+      req.path === '/api/auth/moderation-login' &&
+      !['admin', 'moderator'].includes(user.moderation_role)
+    )
+      return res.status(403).json({ error: 'No tienes permisos de moderación.' });
     res.json(session(res, user, data.rememberMe, user.password));
   });
   app.post('/api/auth/logout', auth, (req, res) => {
@@ -576,8 +595,12 @@ export function createApp(db, options = {}) {
     const p = parse(profileSchema, req.body);
     const community =
       p.community && JSON.stringify(p.community) !== req.user.community_json
-        ? parse(req.user.demo ? demoCommunitySchema : communitySchema, p.community)
+        ? parse(
+            req.user.demo ? demoCommunitySchema : communitySchema,
+            communityWithConsent(p.community, JSON.parse(req.user.community_json || '{}')),
+          )
         : null;
+    if (community) preserveProfilePrompts(community, JSON.parse(req.user.community_json || '{}'));
     db.prepare(
       `UPDATE users SET name=?,gender=?,city=?,occupation=?,bio=?,values_json=?,interests_json=?,intention=?,looking_for=?,prompt=?,answer=?,photo=?,community_json=? WHERE id=?`,
     ).run(
@@ -821,9 +844,22 @@ export function createApp(db, options = {}) {
         .prepare('SELECT reason,details,created_at,status FROM reports WHERE user_id=?')
         .all(req.user.id),
       proposals: db.prepare('SELECT * FROM date_proposals WHERE sender_id=?').all(req.user.id),
+      references: db
+        .prepare(
+          'SELECT id,target_id,qualities_json,text,text_status,anonymous,created_at,deleted_at FROM profile_references WHERE author_id=?',
+        )
+        .all(req.user.id),
       feedback: db.prepare('SELECT * FROM beta_feedback WHERE user_id=?').all(req.user.id),
       blocks: db.prepare('SELECT target_id FROM blocks WHERE user_id=?').all(req.user.id),
       readStates: db.prepare('SELECT * FROM conversation_reads WHERE user_id=?').all(req.user.id),
+      affiliate: {
+        code:
+          db.prepare('SELECT code FROM affiliates WHERE user_id=?').get(req.user.id)?.code ?? null,
+        registeredThroughInvitationAt:
+          db
+            .prepare('SELECT created_at FROM affiliate_registrations WHERE user_id=?')
+            .get(req.user.id)?.created_at ?? null,
+      },
     });
   });
   app.delete('/api/me', auth, (req, res) => {
@@ -857,16 +893,24 @@ export function createApp(db, options = {}) {
     photoSchema,
   });
   mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMatch, push });
+  mountReferences(app, db, { auth, parse, accessibleTarget, accessibleMatch });
   mountPush(app, db, { auth, parse, push });
   mountModeration(app, db, { auth, origins, parse });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
   const dist = resolve(options.distDirectory || 'dist');
+  app.get(['/app', '/demo'], (_req, res) =>
+    res.set('Cache-Control', 'no-store').redirect(302, '/#afiliados'),
+  );
   if (existsSync(dist)) {
     app.use(
       express.static(dist, {
         maxAge: production ? '1h' : 0,
         setHeaders(res, file) {
-          if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+          if (file.endsWith('push-sw.js')) {
+            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('Cloudflare-CDN-Cache-Control', 'no-store');
+          } else if (file.endsWith('.html') || file.endsWith('.webmanifest'))
+            res.setHeader('Cache-Control', 'no-cache');
         },
       }),
     );

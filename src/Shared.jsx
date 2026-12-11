@@ -270,10 +270,15 @@ function Legal({ type }) {
         <h3>{t('Google y publicidad')}</h3>
         <p>
           {t(
-            'Google se usa únicamente para verificar tu identidad y obtener tu correo y nombre. No guardamos sus tokens de acceso. AdMob se ofrece solo en móvil, con consentimiento y anuncios no personalizados. No enviamos valores, opiniones políticas, mensajes ni datos del perfil a AdMob. La web no tiene publicidad ni analítica.',
+            'Google se usa únicamente para verificar tu identidad y obtener tu correo y nombre. No guardamos sus tokens de acceso. AdMob se ofrece en la app nativa, con consentimiento y anuncios no personalizados. La PWA para iPhone y iPad puede mostrar banners de Advertica en un marco separado. No enviamos valores, opiniones políticas, mensajes ni datos del perfil a los proveedores publicitarios.',
           )}
         </p>
         <h3>{t('Tu control')}</h3>
+        <p>
+          {t(
+            'Si abres un enlace de afiliado, una cookie guarda la invitación hasta 30 días. Si te registras con ella, guardamos la atribución junto a tu cuenta y el afiliado solo ve cifras de registros y confirmaciones. Puedes borrar la cookie desde tu navegador.',
+          )}
+        </p>
         <p>
           {t(
             'Si activas notificaciones, guardamos la suscripción de ese dispositivo y usamos su servicio push (Google FCM en Android o el proveedor del navegador). Solo enviamos avisos genéricos de mensajes y citas. Puedes desactivarlos en Ajustes; se revocan al cerrar sesión, caducar el acceso o eliminar la cuenta. Firebase Analytics no está habilitado.',

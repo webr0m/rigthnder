@@ -33,6 +33,14 @@ test('Google OAuth: state binding, verified identity, adult onboarding, one-use 
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}/api/auth/google`;
   try {
+    db.prepare(
+      `INSERT INTO users (id,name,birthdate,gender,city,consent_at,created_at)
+       VALUES ('affiliate','Affiliate','1990-01-01','hombre','Santiago','2026','2026')`,
+    ).run();
+    const affiliateCode = 'A'.repeat(22);
+    db.prepare('INSERT INTO affiliates VALUES (?,?)').run('affiliate', affiliateCode);
+    const invite = await fetch(new URL('/r/' + affiliateCode, base), { redirect: 'manual' });
+    const referralCookie = invite.headers.get('set-cookie').split(';')[0];
     const start = await fetch(base + '?rememberMe=0', { redirect: 'manual' });
     const url = new URL(start.headers.get('location'));
     const state = url.searchParams.get('state');
@@ -63,6 +71,7 @@ test('Google OAuth: state binding, verified identity, adult onboarding, one-use 
     // Completing a slow form after the old ten-minute limit must still work.
     db.prepare('UPDATE oauth_pending SET expires_at=?').run(Date.now() + 45 * 60_000);
     const body = {
+      referralCode: affiliateCode,
       name: 'Google Test',
       birthdate: '2020-01-01',
       gender: 'hombre',
@@ -75,7 +84,10 @@ test('Google OAuth: state binding, verified identity, adult onboarding, one-use 
     const complete = (b) =>
       fetch(base + '/complete', {
         method: 'POST',
-        headers: { Cookie: pendingCookie, 'Content-Type': 'application/json' },
+        headers: {
+          Cookie: pendingCookie + '; ' + referralCookie,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(b),
       });
     assert.equal((await complete(body)).status, 400);
@@ -83,6 +95,13 @@ test('Google OAuth: state binding, verified identity, adult onboarding, one-use 
     assert.equal(registered.status, 201);
     const result = await registered.json();
     assert.ok(result.token);
+    assert.equal(
+      db
+        .prepare('SELECT affiliate_id FROM affiliate_registrations WHERE user_id=?')
+        .get(result.user.id)?.affiliate_id,
+      'affiliate',
+    );
+    assert.equal(result.user.emailVerified, true);
     assert.equal(result.session.rememberMe, false);
     assert.doesNotMatch(
       registered.headers.get('set-cookie').match(/rigthnder_session=[^;]+[^,]*/)[0],
@@ -282,7 +301,7 @@ test('Google linking preserves the existing database account and requires passwo
     );
     db.prepare('UPDATE users SET google_sub=NULL WHERE id=?').run(rival.user.id);
     const linked = await callback((await begin(login.token)).state);
-    assert.equal(linked.headers.get('location'), 'http://localhost/?google=linked');
+    assert.equal(linked.headers.get('location'), 'http://localhost/ios/?google=linked');
     assert.doesNotMatch(
       linked.headers.get('set-cookie') || '',
       /rigthnder_session=/,
@@ -298,7 +317,7 @@ test('Google linking preserves the existing database account and requires passwo
     const googleStart = await request('/auth/google');
     const state = new URL(googleStart.headers.get('location')).searchParams.get('state');
     const signedIn = await callback(state);
-    assert.equal(signedIn.headers.get('location'), 'http://localhost/?google=ok');
+    assert.equal(signedIn.headers.get('location'), 'http://localhost/ios/?google=ok');
     const cookie = signedIn.headers.get('set-cookie').match(/rigthnder_session=([a-f0-9]+)/)[0];
     const googleMe = await (await fetch(base + '/me', { headers: { Cookie: cookie } })).json();
     assert.equal(googleMe.id, id, 'subsequent Google login uses the same account');

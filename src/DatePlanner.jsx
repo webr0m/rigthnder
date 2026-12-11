@@ -1,206 +1,294 @@
 import { t, getLanguage } from './locale.mjs';
-import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Calendar, MapPin, Shield, Share2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  MapPin,
+  Shield,
+  Share2,
+  LoaderCircle,
+} from 'lucide-react';
 import { Button, Modal } from './Shared';
-import { formatPlanDate } from './plan-date.mjs';
-const localDate = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export function DatePlanner({ detail, onClose, run }) {
+import {
+  formatPlanDate,
+  localDateValue,
+  localPlanDate,
+  plannerDays,
+  initialPlanFields,
+  dateCalendarEvent,
+} from './plan-date.mjs';
+import './dates.css';
+
+const HOURS = ['10:00', '11:00', '12:30', '16:00', '17:30'];
+export function DatePlanner({ detail, onClose, run, initialPlan }) {
+  const [initial] = useState(() => initialPlanFields(detail, initialPlan));
   const [step, setStep] = useState(1),
-    [day, setDay] = useState(localDate(new Date(Date.now() + 86400000))),
-    [hour, setHour] = useState('11:00'),
-    [place, setPlace] = useState(''),
+    [day, setDay] = useState(initial.day),
+    [hour, setHour] = useState(initial.hour),
+    [place, setPlace] = useState(initial.place),
+    [customTime, setCustomTime] = useState(!HOURS.includes(initial.hour)),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000)),
-    zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  async function submit(e) {
-    e.preventDefault();
+  const inFlight = useRef(false);
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const confirmed = detail.proposals?.find((p) => p.status === 'accepted');
+  const pending = detail.proposals?.find((p) => p.status === 'pending');
+  const invitation = detail.invitations?.find((p) => p.status === 'accepted');
+  const days = plannerDays();
+  function chooseDay(value) {
+    setDay(value);
     setError('');
-    const date = new Date(day + 'T' + hour);
-    if (!Number.isFinite(date.getTime()) || date.getTime() < Date.now())
-      return setError('Elige una fecha y hora futuras.');
+    if ((localPlanDate(value, hour)?.getTime() || 0) <= Date.now()) {
+      const available = HOURS.find(
+        (candidate) => (localPlanDate(value, candidate)?.getTime() || 0) > Date.now(),
+      );
+      setHour(available || '');
+      setCustomTime(!available);
+    }
+  }
+  async function submit(event) {
+    event.preventDefault();
+    if (inFlight.current || pending) return;
+    setError('');
+    const date = localPlanDate(day, hour);
+    if (!date || date.getTime() <= Date.now()) {
+      setError('Elige una fecha y hora futuras.');
+      return;
+    }
     if (step === 1) {
       setStep(2);
       return;
     }
+    if (place.trim().length < 3) {
+      setError('Escribe el nombre, dirección y ciudad del lugar de encuentro.');
+      return;
+    }
+    inFlight.current = true;
     setBusy(true);
     try {
       await run('/conversations/' + detail.id + '/proposals', 'POST', {
         day: date.toISOString(),
-        place,
+        place: place.trim(),
         timezone: zone,
       });
       onClose();
     } catch (e) {
       setError(e.message);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
   return (
     <Modal
       title={t('CITA CON ') + detail.profile.name.toUpperCase()}
-      className="date-planner"
-      onClose={onClose}
+      className="date-planner date-flow"
+      onClose={busy ? () => {} : onClose}
     >
-      <form className="form" onSubmit={submit}>
-        <div className="planner-progress">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t('Volver')}
-            onClick={() => (step === 1 ? onClose() : setStep(1))}
-          >
-            <ArrowLeft />
-          </button>
-          <i />
-          <i className={step === 2 ? 'done' : ''} />
-          <small>{step}/2</small>
-        </div>
-        <span className="label-strip">{t('UN BUEN PLAN EMPIEZA AQUÍ')}</span>
-        <h1>{step === 1 ? t('¿QUÉ DÍA?') : t('¿DÓNDE?')}</h1>
-        {step === 1 ? (
-          <>
-            <p>
-              {t('Propón un momento para verse. ')}
-              {detail.profile.name}
-              {t(' podrá aceptar o sugerir otro.')}
-            </p>
-            <div className="day-tiles">
-              {days.map((d) => (
-                <button
-                  type="button"
-                  key={localDate(d)}
-                  className={day === localDate(d) ? 'selected' : ''}
-                  onClick={() => setDay(localDate(d))}
-                >
-                  <small>{d.toLocaleDateString(getLanguage(), { weekday: 'short' })}</small>
-                  <b>{d.getDate()}</b>
-                </button>
-              ))}
-            </div>
-            <label>
-              {t('Otra fecha')}
-              <input
-                type="date"
-                required
-                min={localDate(new Date())}
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-              />
-            </label>
-            <h4>{t('¿A QUÉ HORA?')}</h4>
-            <div className="time-tiles">
-              {['10:00', '11:00', '12:30', '16:00', '17:30'].map((t) => (
-                <button
-                  type="button"
-                  key={t}
-                  className={hour === t ? 'selected' : ''}
-                  disabled={new Date(day + 'T' + t).getTime() <= Date.now()}
-                  onClick={() => setHour(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <label>
-              {t('Hora personalizada')}
-              <input required type="time" value={hour} onChange={(e) => setHour(e.target.value)} />
-            </label>
-            <small className="hint">
-              {t('Horario de ')}
-              {zone}
-              {t('. No mostramos disponibilidad compartida porque aún no la han declarado.')}
-            </small>
-            <div className="beta-panel safety-note">
-              <Shield size={20} />
-              {t('Para una primera cita, recomendamos de día y en un lugar público.')}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="proposal-summary">
-              <Calendar />
-              {formatPlanDate(day + 'T' + hour, getLanguage())}
-              <small>{zone}</small>
-            </div>
-            <h3>{t('UN LUGAR QUE LES ACOMODE')}</h3>
-            <p>
-              {t(
-                'Acuerden un lugar público. Incluye nombre, dirección y ciudad para que no haya dudas.',
-              )}
-            </p>
-            <label>
-              {t('Lugar de encuentro')}
-              <input
-                required
-                minLength={3}
-                maxLength={160}
-                value={place}
-                onChange={(e) => setPlace(e.target.value)}
-                placeholder={t('Café, dirección y ciudad')}
-              />
-            </label>
-            <a
-              className="button secondary"
-              href={
-                'https://www.google.com/maps/search/?api=1&query=' +
-                encodeURIComponent(place || 'cafeterías en ' + detail.profile.city)
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MapPin size={18} />
-              {t('Buscar en el mapa')}
-            </a>
-            <p className="hint">
-              {t(
-                'La beta no tiene locales aliados ni descuentos. El mapa abre una búsqueda con el texto que escribas.',
-              )}
-            </p>
-          </>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {t(error)}
+      {pending ? (
+        <div className="date-pending-overview">
+          <Calendar size={30} />
+          <h1>{t('HAY UNA PROPUESTA PENDIENTE')}</h1>
+          <p>{formatPlanDate(pending.day, getLanguage())}</p>
+          <p>{pending.place}</p>
+          <p className="hint">
+            {t('Vuelve al chat para responderla o retirar tu propuesta antes de enviar otra.')}
           </p>
-        )}
-        <Button disabled={busy}>
-          {step === 1 ? (
-            <>
-              {t('ELEGIR LUGAR ')}
-              <ArrowRight size={18} />
-            </>
-          ) : (
-            t('ENVIAR PROPUESTA')
+          <Button onClick={onClose}>{t('VOLVER AL CHAT')}</Button>
+        </div>
+      ) : (
+        <form className="form" onSubmit={submit}>
+          <div className="planner-progress" aria-label={t('Paso ') + step + '/2'}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('Volver')}
+              disabled={busy}
+              onClick={() => (step === 1 ? onClose() : setStep(1))}
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <i className="done" />
+            <i className={step === 2 ? 'done' : ''} />
+            <small>{step}/2</small>
+          </div>
+          <span className="label-strip">{t(invitation?.plan || 'Un plan juntos')}</span>
+          <h1>{t(step === 1 ? '¿QUÉ DÍA?' : '¿DÓNDE?')}</h1>
+          {confirmed && (
+            <div className="date-change-note" role="status">
+              <b>{t('TU PLAN ACTUAL SE CONSERVA')}</b>
+              <span>{t('El cambio solo se confirma cuando la otra persona lo acepta.')}</span>
+            </div>
           )}
-        </Button>
-        <small className="hint">
-          {t('La cita queda confirmada cuando la otra persona acepta día y lugar.')}
-        </small>
-      </form>
+          <fieldset disabled={busy} className="date-planner-fields">
+            {step === 1 ? (
+              <>
+                <p className="hint">
+                  {t(
+                    'Elige un día y una hora para proponer. La otra persona podrá aceptar o sugerir otro momento.',
+                  )}
+                </p>
+                <div className="day-tiles" aria-label={t('Días disponibles para proponer')}>
+                  {days.map((d) => (
+                    <button
+                      type="button"
+                      key={localDateValue(d)}
+                      aria-pressed={day === localDateValue(d)}
+                      aria-label={d.toLocaleDateString(getLanguage(), {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                      })}
+                      className={day === localDateValue(d) ? 'selected' : ''}
+                      onClick={() => chooseDay(localDateValue(d))}
+                    >
+                      <small>{d.toLocaleDateString(getLanguage(), { weekday: 'short' })}</small>
+                      <b>{d.getDate()}</b>
+                    </button>
+                  ))}
+                </div>
+                <details
+                  className="date-custom-day"
+                  open={!days.some((d) => localDateValue(d) === day)}
+                >
+                  <summary>{t('Otra fecha')}</summary>
+                  <label>
+                    {t('Fecha de la cita')}
+                    <input
+                      type="date"
+                      required
+                      min={localDateValue(new Date())}
+                      value={day}
+                      onChange={(e) => chooseDay(e.target.value)}
+                    />
+                  </label>
+                </details>
+                <h4>{t('¿A QUÉ HORA?')}</h4>
+                <div className="time-tiles">
+                  {HOURS.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={!customTime && hour === value}
+                      className={!customTime && hour === value ? 'selected' : ''}
+                      disabled={(localPlanDate(day, value)?.getTime() || 0) <= Date.now()}
+                      onClick={() => {
+                        setHour(value);
+                        setCustomTime(false);
+                        setError('');
+                      }}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={customTime}
+                    className={customTime ? 'selected' : ''}
+                    onClick={() => setCustomTime(true)}
+                  >
+                    {t('Otra hora')}
+                  </button>
+                </div>
+                {customTime && (
+                  <label>
+                    {t('Hora personalizada')}
+                    <input
+                      required
+                      type="time"
+                      value={hour}
+                      onChange={(e) => setHour(e.target.value)}
+                    />
+                  </label>
+                )}
+                <small className="hint">
+                  {t('Horario de ')}
+                  {zone}
+                </small>
+                <div className="beta-panel safety-note">
+                  <Shield size={20} />
+                  <span>
+                    {t('Para una primera cita, recomendamos de día y en un lugar público.')}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="proposal-summary">
+                  <Calendar size={19} />
+                  <span>{formatPlanDate(day + 'T' + hour, getLanguage())}</span>
+                  <small>{zone}</small>
+                </div>
+                <p className="hint">
+                  {t(
+                    'Acuerden un lugar público. Incluye nombre, dirección y ciudad para que no haya dudas.',
+                  )}
+                </p>
+                <label>
+                  {t('Lugar de encuentro')}
+                  <input
+                    required
+                    minLength={3}
+                    maxLength={160}
+                    autoComplete="off"
+                    value={place}
+                    onChange={(e) => setPlace(e.target.value)}
+                    placeholder={t('Café, dirección y ciudad')}
+                  />
+                </label>
+                <a
+                  className="button secondary date-map-search"
+                  href={
+                    'https://www.google.com/maps/search/?api=1&query=' +
+                    encodeURIComponent(place.trim() || 'cafeterías en ' + detail.profile.city)
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapPin size={18} />
+                  {t('Buscar en el mapa')}
+                </a>
+                <div className="date-review">
+                  <small>{t('TU PROPUESTA')}</small>
+                  <b>{formatPlanDate(day + 'T' + hour, getLanguage())}</b>
+                  <span>{place.trim() || t('Escribe el lugar de encuentro')}</span>
+                </div>
+              </>
+            )}
+          </fieldset>
+          {error && (
+            <p className="form-error" role="alert">
+              {t(error)}
+            </p>
+          )}
+          <div className="date-planner-footer">
+            <Button disabled={busy}>
+              {busy ? (
+                <>
+                  <LoaderCircle className="spin" size={18} />
+                  {t('Enviando…')}
+                </>
+              ) : step === 1 ? (
+                <>
+                  {t('ELEGIR LUGAR')}
+                  <ArrowRight size={18} />
+                </>
+              ) : (
+                t('ENVIAR PROPUESTA')
+              )}
+            </Button>
+            <small className="hint">
+              {t('La cita queda confirmada cuando la otra persona acepta día y lugar.')}
+            </small>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }
 function calendar(plan) {
-  const stamp = (v) => new Date(v).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-  const escape = (s) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, '\\$&');
-  const text = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//OnlyFachos//Beta1//ES',
-    'BEGIN:VEVENT',
-    'UID:' + plan.id + '@onlyfachos',
-    'DTSTAMP:' + stamp(Date.now()),
-    'DTSTART:' + stamp(plan.day),
-    'DTEND:' + stamp(Date.parse(plan.day) + 3600000),
-    'SUMMARY:Cita · OnlyFachos',
-    'LOCATION:' + escape(plan.place),
-    'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ].join('\r\n');
+  const text = dateCalendarEvent(plan, Date.now(), t('Cita · OnlyFachos'));
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' })),
     a = document.createElement('a');
   a.href = url;
@@ -210,9 +298,17 @@ function calendar(plan) {
 }
 export function ConfirmedPlan({ plan, peer, onChange, notify }) {
   async function share() {
-    const text = `Mi plan: ${formatPlanDate(plan.day, getLanguage())} · ${plan.place}. Cita con ${peer.name}.`;
+    const text =
+      t('Mi plan: ') +
+      formatPlanDate(plan.day, getLanguage()) +
+      ' · ' +
+      plan.place +
+      '. ' +
+      t('Cita con ') +
+      peer.name +
+      '.';
     try {
-      if (navigator.share) await navigator.share({ title: 'Mi plan de cita', text });
+      if (navigator.share) await navigator.share({ title: t('Mi plan de cita'), text });
       else {
         await navigator.clipboard.writeText(text);
         notify('Plan copiado. Tú eliges con quién compartirlo.');
@@ -222,16 +318,10 @@ export function ConfirmedPlan({ plan, peer, onChange, notify }) {
     }
   }
   return (
-    <section className="confirmed-plan">
-      <b>{t('MATCH · CITA CONFIRMADA')}</b>
-      <p>
-        {formatPlanDate(plan.day, getLanguage())} · {plan.place}
-      </p>
-      <small>
-        {t('Horario mostrado en tu zona · ')}
-        {plan.timezone}
-        {t(' al proponer')}
-      </small>
+    <section className="confirmed-plan date-flow-confirmed" aria-label={t('Cita confirmada')}>
+      <b>{t('CITA CONFIRMADA')}</b>
+      <p>{formatPlanDate(plan.day, getLanguage())}</p>
+      <span className="date-confirmed-place">{plan.place}</span>
       <div>
         <button onClick={() => calendar(plan)}>
           <Calendar size={14} />
@@ -251,6 +341,10 @@ export function ConfirmedPlan({ plan, peer, onChange, notify }) {
           {t('Compartir plan')}
         </button>
       </div>
+      <small>
+        {t('Horario mostrado en tu zona · ')}
+        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+      </small>
     </section>
   );
 }

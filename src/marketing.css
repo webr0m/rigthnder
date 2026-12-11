@@ -182,7 +182,7 @@
   gap: 12px;
   margin-top: 25px;
 }
-.m-stores > span {
+.m-stores > :is(a, span) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -191,6 +191,70 @@
   padding: 9px 14px;
   min-width: 132px;
   background: #08080833;
+}
+.m-stores > a:hover,
+.m-stores > a:focus-visible {
+  color: var(--m-gold, #ffe975);
+  border-color: currentColor;
+}
+.m-join-beta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.m-hero-copy .m-join-beta {
+  display: flex;
+  width: fit-content;
+}
+.marketing .m-ios-link {
+  display: block;
+  max-width: 44ch;
+  margin-top: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.m-referral-code {
+  margin-block: 24px;
+  max-width: 46ch;
+}
+.m-referral-code label {
+  display: block;
+}
+.m-referral-code input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  color: #111;
+  background: #fff;
+}
+.m-referral-code p {
+  margin-top: 12px;
+}
+.m-affiliates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  border-top: 1px solid #ffffff2b;
+  padding-block: clamp(32px, 5vw, 64px);
+  scroll-margin-top: 88px;
+}
+.m-affiliates h2 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 4vw, 38px);
+}
+.m-affiliates p {
+  max-width: 54ch;
+  margin: 0;
+}
+.m-affiliates .m-cta {
+  margin-top: 0;
 }
 .m-stores small {
   display: block;
@@ -795,7 +859,7 @@
     margin-top: 19px;
     gap: 9px;
   }
-  .m-stores > span {
+  .m-stores > :is(a, span) {
     min-width: 125px;
     padding: 8px 12px;
   }

@@ -45,6 +45,12 @@ import LanguagePicker, { useLanguage } from './LanguagePicker';
 import { getLanguage, setLanguage, t, translateCommon } from './locale.mjs';
 import PasswordRecovery from './PasswordRecovery';
 import EmailVerification from './EmailVerification';
+import AffiliatePanel from './AffiliatePanel';
+import { GOOGLE_PLAY_LISTING } from './play-links.mjs';
+import { referralCodeFrom } from './referrals.mjs';
+import { communityCardContent, CARD_TAG_LIMIT } from './community-card.mjs';
+import { isIosPwaPath } from './ios-pwa.mjs';
+import AdverticaBanner from './AdverticaBanner';
 import { localizeFormValidation } from './form-validation.mjs';
 import { pendingGoogleRequest } from './google-pending.mjs';
 import { isPasswordRecoveryPath, isEmailVerificationPath } from './app-routes.mjs';
@@ -81,38 +87,13 @@ const NAV = [
 export function ProfileCard({ profile: p, onWrite, onSafety, onOpen }) {
   const c = p.community || {},
     photos = c.photos?.length ? c.photos : p.photo ? [p.photo] : [];
-  const facts = [
-    ['DE DERECHA', t(c.years)],
-    [
-      'FE',
-      c.faith === 'Sí'
-        ? t(c.denomination) || t('Creyente')
-        : c.faith === 'No'
-          ? t('No creyente')
-          : t(c.faith),
-    ],
-    ['HIJOS', c.children === 'Sí' ? t('Quiere') : t(c.children)],
-    [
-      'IDIOMAS',
-      c.languages
-        ?.map(
-          (l) =>
-            ({
-              Español: 'ES',
-              Inglés: 'EN',
-              Alemán: 'DE',
-              Portugués: 'PT',
-              Francés: 'FR',
-              Italiano: 'IT',
-            })[l.language] || l.language.slice(0, 2).toUpperCase(),
-        )
-        .join(' · '),
-    ],
-    ['VIAJÓ', c.countryCount ? c.countryCount + ' ' + t('países') : ''],
-    ['PARTIDO', c.party ? t(c.partyStance) + ' ' + c.party : t(c.partyStance)],
-  ];
+  const { facts, consumption } = communityCardContent(p);
   return (
-    <article className="profile-card" id={'person-' + p.id} aria-labelledby={'name-' + p.id}>
+    <article
+      className="profile-card community-card"
+      id={'person-' + p.id}
+      aria-labelledby={'name-' + p.id}
+    >
       <header className="profile-card-heading">
         <span className={'profile-avatar' + (p.online ? ' is-online' : '')}>
           <Photo profile={p} className="avatar" />
@@ -125,7 +106,6 @@ export function ProfileCard({ profile: p, onWrite, onSafety, onOpen }) {
               {p.demo && <small>{t('DEMO')}</small>}
             </button>
           </h2>
-          <span className="current-tag">{t(c.current) || t('Ideas propias')}</span>
           <p>
             {p.occupation || t('Con ganas de conversar')} · {locationLabel(p)}
           </p>
@@ -138,13 +118,6 @@ export function ProfileCard({ profile: p, onWrite, onSafety, onOpen }) {
           <MessageCircle size={14} />
           {t(' Escribir')}
         </Button>
-        <button
-          className="icon-button card-options"
-          aria-label={t('Opciones de ') + p.name}
-          onClick={() => onSafety(p)}
-        >
-          <MoreHorizontal size={18} />
-        </button>
       </header>
       <div className={'profile-gallery gallery-' + Math.min(3, photos.length)}>
         {photos.length ? (
@@ -173,8 +146,7 @@ export function ProfileCard({ profile: p, onWrite, onSafety, onOpen }) {
         {!!p.common?.length && (
           <div className="common-row">
             <strong>
-              {p.common.length}
-              {t('EN COMÚN')}
+              {p.common.length} {t('EN COMÚN')}
             </strong>
             <div>
               {p.common.slice(0, 4).map((v) => (
@@ -187,36 +159,43 @@ export function ProfileCard({ profile: p, onWrite, onSafety, onOpen }) {
           {facts.map(([label, value]) => (
             <div key={t(label)}>
               <dt>{t(label)}</dt>
-              <dd>{value || t('Sin compartir')}</dd>
+              <dd>{t(value) || t('Sin compartir')}</dd>
             </div>
           ))}
         </dl>
         <div className="consumption">
-          {[
-            ['VE', c.streamers],
-            ['LEE', c.authors],
-            ['SIGUE', c.creators],
-            ['ESCUCHA', c.artists],
-          ]
-            .filter(([, v]) => v?.length)
-            .map(([label, items]) => (
-              <div key={t(label)}>
-                <strong>{t(label)}</strong>
-                <div>
-                  {items.map((v) => (
-                    <span key={v}>{v}</span>
-                  ))}
-                </div>
+          {consumption.map(([label, items]) => (
+            <div key={t(label)}>
+              <strong>{t(label)}</strong>
+              <div>
+                {items.slice(0, CARD_TAG_LIMIT).map((v) => (
+                  <span key={v}>{v}</span>
+                ))}
+                {items.length > CARD_TAG_LIMIT && (
+                  <button
+                    className="consumption-more"
+                    aria-label={t('Ver más en el perfil de ') + p.name + ' · ' + t(label)}
+                    onClick={() => onOpen?.(p)}
+                  >
+                    +{items.length - CARD_TAG_LIMIT}
+                  </button>
+                )}
               </div>
-            ))}
+            </div>
+          ))}
         </div>
-        {!!c.nationalities?.filter(Boolean).length && (
-          <p className="profile-footnote">
-            {c.nationalities.filter(Boolean).join(' · ')}
-            {c.languages?.length > 0 &&
-              ' / ' + c.languages.map((l) => l.language + ' ' + l.level.toLowerCase()).join(' · ')}
-          </p>
-        )}
+        <footer className="community-card-footer">
+          <button className="text-link" onClick={() => onOpen?.(p)}>
+            {t('Ver perfil completo')} <ArrowRight size={14} />
+          </button>
+          <button
+            className="icon-button"
+            aria-label={t('Opciones de ') + p.name}
+            onClick={() => onSafety(p)}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+        </footer>
       </div>
     </article>
   );
@@ -485,6 +464,8 @@ function EmailVerificationReturn({ status, onBack, onRetry }) {
   );
 }
 export default function App({ demoOnly = false }) {
+  const [pwaMode] = useState(isIosPwaPath);
+  const [invitationCode] = useState(() => new URLSearchParams(location.search).get('ref') || '');
   const [recovery, setRecovery] = useState(() =>
     isPasswordRecoveryPath(location.pathname)
       ? { token: new URLSearchParams(location.hash.slice(1)).get('token') ?? undefined }
@@ -496,7 +477,9 @@ export default function App({ demoOnly = false }) {
     return { token: fragment.get('token') ?? '', lang: fragment.get('lang') };
   });
   const [verificationRequired, setVerificationRequired] = useState(null);
-  const [loginRequested, setLoginRequested] = useState(true);
+  const [loginRequested, setLoginRequested] = useState(
+    () => new URLSearchParams(location.search).get('registro') !== '1',
+  );
   useEffect(() => {
     const syncRecovery = () => {
       if (isPasswordRecoveryPath(location.pathname)) {
@@ -1088,6 +1071,7 @@ export default function App({ demoOnly = false }) {
               verificationFlow: true,
               appearance: theme,
               language: getLanguage(),
+              referralCode: referralCodeFrom(data.referralCode) || undefined,
               ...(wizard.ticket ? { ticket: wizard.ticket } : {}),
             },
           },
@@ -1153,7 +1137,7 @@ export default function App({ demoOnly = false }) {
           status={verificationLink.status}
           onRetry={() => setVerificationLink((current) => ({ ...current, status: null }))}
           onBack={() => {
-            history.replaceState({}, '', '/');
+            history.replaceState({}, '', pwaMode ? '/ios/' : '/');
             setVerificationLink(null);
             setLoginRequested(true);
           }}
@@ -1175,7 +1159,7 @@ export default function App({ demoOnly = false }) {
           token={recovery.token}
           onReset={() => setUser(null)}
           onBack={() => {
-            history.replaceState({}, '', '/');
+            history.replaceState({}, '', pwaMode ? '/ios/' : '/');
             setRecovery(null);
             setLoginRequested(true);
           }}
@@ -1273,6 +1257,7 @@ export default function App({ demoOnly = false }) {
             identity={wizard.identity}
             initialStep={wizard.step || 1}
             initialData={wizard.initialData}
+            referralCode={pwaMode ? invitationCode : ''}
             reauthenticate={wizard.reauthenticate}
             rememberMe={wizard.rememberMe ?? true}
             onReauthenticate={() => googleLogin(wizard.rememberMe ?? true)}
@@ -1403,13 +1388,28 @@ export default function App({ demoOnly = false }) {
               </div>
             )}
             <main className={'page page-' + tab}>
+              <AdverticaBanner
+                visible={
+                  isIosPwaPath() &&
+                  !!user &&
+                  !user.demo &&
+                  tab === 'community' &&
+                  !wizard &&
+                  !modal &&
+                  !profileView &&
+                  !settingsOpen &&
+                  !findPerson &&
+                  !service &&
+                  !recovery
+                }
+              />
               <div hidden={tab !== 'community'} className="community-layout">
                 <div className="feed-column">
                   <div className="mobile-search">
                     <Search size={17} />
                     <input
                       aria-label={t('Buscar en la comunidad')}
-                      placeholder={t('Busca por streamer, autor, ciudad…')}
+                      placeholder={t('Busca por streaming, autor, ciudad…')}
                       maxLength={60}
                       value={search}
                       onChange={(e) => {
@@ -1646,6 +1646,7 @@ export default function App({ demoOnly = false }) {
                   refresh={refresh}
                   notify={notify}
                   safety={safety}
+                  onProfile={openProfile}
                   onDiscover={() => navigate('community')}
                 />
               )}
@@ -1678,9 +1679,18 @@ export default function App({ demoOnly = false }) {
                 ) : (
                   <BetaAccount
                     user={user}
+                    onProfileSaved={(next) => {
+                      setUser((current) => (current?.id === next.id ? next : current));
+                      setReload((v) => v + 1);
+                    }}
                     onEdit={(step) => setWizard({ type: 'edit', step })}
                     onPreview={() => openProfile(user)}
                     onSettings={() => setSettingsOpen(true)}
+                    onAffiliate={
+                      (Capacitor.isNativePlatform() || isIosPwaPath()) && !user.demo
+                        ? () => setModal('affiliate')
+                        : undefined
+                    }
                     saveSettings={saveSettings}
                     onPro={() => setService('pro')}
                     notify={notify}
@@ -1712,6 +1722,7 @@ export default function App({ demoOnly = false }) {
           </nav>
         </>
       )}
+      {modal === 'affiliate' && user && <AffiliatePanel onClose={() => setModal(null)} />}
       {service && <BetaService kind={service} onClose={() => setService(null)} notify={notify} />}
       {profileView && (
         <ProfileDetail
@@ -1772,12 +1783,12 @@ export default function App({ demoOnly = false }) {
         <Modal title={t('TU PRÓXIMA CONVERSACIÓN')} onClose={() => setModal(null)}>
           {demoOnly ? (
             <>
-              <p>
-                OnlyFachos llegará próximamente a App Store y Google Play. Esta demo usa perfiles y
-                conversaciones ficticios.
-              </p>
+              <p>{t('Esta demo usa perfiles y conversaciones ficticios.')}</p>
+              <a className="button" href={GOOGLE_PLAY_LISTING}>
+                {t('Descargar en Google Play')}
+              </a>
               <a className="button" href="/">
-                Volver a la portada
+                {t('Volver a la portada')}
               </a>
             </>
           ) : (

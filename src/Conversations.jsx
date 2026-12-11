@@ -1,7 +1,9 @@
 import { t, getLanguage, translateCommon } from './locale.mjs';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Archive,
+  ArchiveRestore,
   Calendar,
   Check,
   Coffee,
@@ -15,14 +17,19 @@ import {
   Smile,
   Square,
   X,
+  UserRound,
+  Shield,
   Zap,
 } from 'lucide-react';
 import { api } from './api';
 import { Button, Modal, Photo } from './Shared';
 import { Chips, compressPhoto } from './Onboarding';
 import { DatePlanner, ConfirmedPlan } from './DatePlanner';
-import { formatPlanDate } from './plan-date.mjs';
+import { ReferenceEntry, ReferenceComposer, ReferencesList } from './References';
+import { formatPlanDate, dateEntryMode } from './plan-date.mjs';
 import { sendChatAttachment, acquireChatMicrophone } from './chat-media.mjs';
+import { filterChats, chatFilterCounts, confirmedChatPlan } from './chat-list.mjs';
+import './chats.css';
 const PLANS = ['Un café', 'Una cena', 'Un asado', 'Un paseo', 'Sorpréndeme'];
 const STICKERS = [
   'BASADO',
@@ -36,6 +43,28 @@ const STICKERS = [
 ];
 const time = (t) =>
   new Date(t).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' });
+function listTime(timestamp) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (timestamp >= today.getTime()) return time(timestamp);
+  if (timestamp >= yesterday.getTime()) return t('Ayer');
+  return new Date(timestamp).toLocaleDateString(getLanguage(), { day: 'numeric', month: 'short' });
+}
+function preview(chat, userId) {
+  const last = chat.lastMessage;
+  if (!last) return t('Di hola. Lo demás se conversa.');
+  const text =
+    last.kind === 'audio'
+      ? t('Audio')
+      : last.kind === 'image'
+        ? t('Foto')
+        : last.kind === 'sticker'
+          ? t('Sticker') + ' · ' + last.text
+          : last.text;
+  return (last.senderId === userId ? t('Tú: ') : '') + text;
+}
 const readData = (blob) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -44,7 +73,7 @@ const readData = (blob) =>
     reader.readAsDataURL(blob);
   });
 
-function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, run }) {
+function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, onCoordinate, run }) {
   const [plan, setPlan] = useState('Un café'),
     [day, setDay] = useState(
       detail.invitations.find(
@@ -58,11 +87,14 @@ function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, run
     ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const pendingInvitation =
+    mode === 'invite' ? detail.invitations.find((d) => d.status === 'pending') : null;
   const accepted = proposalId
     ? detail.proposals?.find((p) => p.status === 'accepted' && p.id === proposalId)
     : detail.invitations.find(
         (d) => d.status === 'accepted' && (!invitationId || d.id === invitationId),
       );
+  const fixedPlan = !!proposalId || !!(accepted?.day && accepted?.place);
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -90,16 +122,12 @@ function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, run
             ? t('COORDINEN EL PLAN')
             : t('ALERTA BASADA')
       }
-      className={'date-dialog ' + (mode === 'celebrate' ? 'celebrate' : '')}
-      onClose={onClose}
+      className={'date-dialog date-flow-dialog ' + (mode === 'celebrate' ? 'celebrate' : '')}
+      onClose={busy ? () => {} : onClose}
     >
       {mode === 'celebrate' ? (
         <>
-          <h1>
-            {t('¡ES UNA')}
-            <br />
-            {t('CITA!')}
-          </h1>
+          <h1>{fixedPlan ? t('¡CITA CONFIRMADA!') : t('¡QUIEREN VERSE!')}</h1>
           <div className="couple">
             <Photo profile={user} />
             <Photo profile={detail.profile} />
@@ -111,15 +139,39 @@ function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, run
           </strong>
           <div className="date-plan">
             <small>{t('EL PLAN')}</small>
-            <b>{t(accepted?.plan || 'Un plan juntos')}</b>
+            <b>
+              {t(
+                accepted?.plan ||
+                  detail.invitations.find((p) => p.status === 'accepted')?.plan ||
+                  'Un plan juntos',
+              )}
+            </b>
             <p>
               {accepted?.day ? formatPlanDate(accepted.day, getLanguage()) : t('Día por elegir')} ·{' '}
               {accepted?.place || t('Lugar por elegir')}
             </p>
           </div>
-          <p>{t('Ahora no lleguen tarde.')}</p>
-          <Button onClick={onClose}>{t('COORDINAR EN EL CHAT')}</Button>
+          <p>
+            {t(
+              fixedPlan
+                ? 'Ahora no lleguen tarde.'
+                : 'El siguiente paso es acordar día, hora y lugar.',
+            )}
+          </p>
+          <Button onClick={fixedPlan ? onClose : onCoordinate}>
+            {t(fixedPlan ? 'COORDINAR EN EL CHAT' : 'ELEGIR DÍA Y LUGAR')}
+          </Button>
         </>
+      ) : pendingInvitation ? (
+        <div className="date-pending-overview">
+          <Coffee size={32} />
+          <h1>{t('HAY UNA INVITACIÓN PENDIENTE')}</h1>
+          <p>{t(pendingInvitation.plan)}</p>
+          <p className="hint">
+            {t('La invitación se responde en el chat. Todavía falta acordar día y lugar.')}
+          </p>
+          <Button onClick={onClose}>{t('VOLVER AL CHAT')}</Button>
+        </div>
       ) : (
         <form onSubmit={submit} className="form">
           {mode === 'edit' ? (
@@ -208,7 +260,9 @@ function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, run
                 }
                 choices={PLANS}
                 value={plan}
-                onChange={setPlan}
+                onChange={(value) => {
+                  if (!busy) setPlan(value);
+                }}
               />
               <p className="hint">
                 {mode === 'signal'
@@ -235,7 +289,7 @@ function DateDialog({ mode, invitationId, proposalId, detail, user, onClose, run
               t('ENVIAR INVITACIÓN')
             )}
           </Button>
-          <button type="button" className="secondary button" onClick={onClose}>
+          <button type="button" disabled={busy} className="secondary button" onClick={onClose}>
             {mode === 'edit' ? t('Cancelar') : t('Todavía no')}
           </button>
         </form>
@@ -254,6 +308,7 @@ export default function Conversations({
   refresh,
   notify,
   safety,
+  onProfile,
   onDiscover,
 }) {
   const [detail, setDetail] = useState(null),
@@ -266,6 +321,34 @@ export default function Conversations({
     [recording, setRecording] = useState(false),
     [listMode, setListMode] = useState('all'),
     [chatSearch, setChatSearch] = useState('');
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const layout = useRef(null);
+  useLayoutEffect(() => {
+    if (!layout.current) return;
+    const resize = () => {
+      if (!layout.current) return;
+      const nav = document.querySelector('.bottom-nav');
+      const bottom =
+        nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 16;
+      const height = window.visualViewport?.height || window.innerHeight;
+      layout.current.style.setProperty(
+        '--chat-available-height',
+        Math.max(180, height - layout.current.getBoundingClientRect().top - bottom) + 'px',
+      );
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    const observer = new ResizeObserver(resize);
+    for (const element of document.querySelectorAll('.pwa-install,.community-header'))
+      observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+    };
+  }, [active, !!conversations.length]);
   const end = useRef(),
     generation = useRef(0),
     loadRevision = useRef(0),
@@ -297,6 +380,7 @@ export default function Conversations({
     ) {
       appliedLoad.current = revision;
       setDetail(result);
+      setError('');
       const through = Math.max(
         0,
         ...result.messages.filter((m) => m.senderId !== user.id).map((m) => m.createdAt),
@@ -313,6 +397,7 @@ export default function Conversations({
     setDetail(null);
     setText('');
     setStickers(false);
+    setOptionsOpen(false);
     setDialog(null);
     setError('');
     setRecording(false);
@@ -336,6 +421,9 @@ export default function Conversations({
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [detail?.messages.length, stickers]);
+  useEffect(() => {
+    if (dialog === 'invite' && detail && dateEntryMode(detail) === 'plan') setDialog('plan');
+  }, [dialog, detail]);
   useEffect(
     () => () => {
       clearTimeout(recordTimer.current);
@@ -493,6 +581,39 @@ export default function Conversations({
     }
   }
   const peer = detail?.profile || conversations.find((c) => c.id === active)?.profile;
+  function startDate() {
+    if (!detail) return;
+    setDialog(dateEntryMode(detail));
+  }
+  const counts = chatFilterCounts(conversations);
+  const visibleChats = filterChats(conversations, listMode, chatSearch);
+  async function archiveChat() {
+    if (archiving || !detail) return;
+    const id = active,
+      started = generation.current;
+    setArchiving(true);
+    try {
+      await api('/conversations/' + id + '/archive', {
+        method: 'PUT',
+        body: { archived: !detail.archived },
+      });
+      await refresh();
+      if (id === activeRef.current && started === generation.current) {
+        setOptionsOpen(false);
+        setListMode('all');
+        setActive(null);
+        notify(
+          detail.archived
+            ? 'Chat devuelto a tu bandeja.'
+            : 'Chat archivado. La otra persona no recibe un aviso.',
+        );
+      }
+    } catch (e) {
+      notify(e.message, true);
+    } finally {
+      setArchiving(false);
+    }
+  }
   if (!conversations.length)
     return (
       <div className="empty-state chat-empty">
@@ -511,13 +632,12 @@ export default function Conversations({
       </div>
     );
   return (
-    <div className={`chat-layout ${active ? 'has-active' : ''}`}>
+    <div ref={layout} className={`chat-layout chats-refresh ${active ? 'has-active' : ''}`}>
       <aside className="chat-list">
         <div className="chat-list-title">
-          <span className="label-strip">{t('SIN RODEOS')}</span>
           <h1>
-            {t('TUS CHATS')}
-            <span> ({conversations.length})</span>
+            {t('CHATS')}
+            <span> {counts.all}</span>
           </h1>
         </div>
         <div className="chat-filters">
@@ -541,6 +661,7 @@ export default function Conversations({
                 onClick={() => setListMode(id)}
               >
                 {t(label)}
+                {counts[id] > 0 && <span className="chat-filter-count"> · {counts[id]}</span>}
               </button>
             ))}
           </div>
@@ -548,52 +669,82 @@ export default function Conversations({
             {t('Sin actividad en 14 días: pasan a Archivados. Un mensaje nuevo las recupera.')}
           </small>
         </div>
-        {conversations
-          .filter(
-            (c) =>
-              (listMode === 'archived' ? c.archived : !c.archived) &&
-              (listMode !== 'unread' || c.unread > 0) &&
-              (listMode !== 'dates' || c.proposals?.some((p) => p.status === 'accepted')) &&
-              c.profile.name.toLowerCase().includes(chatSearch.toLowerCase()),
-          )
-          .map((c) => (
+        <div className="chat-inbox-rows" aria-label={t('Conversaciones')}>
+          {visibleChats.map((c) => (
             <button
               key={c.id}
               className={
                 'chat-person ' + (active === c.id ? 'active' : '') + (c.unread ? ' is-unread' : '')
               }
               onClick={() => setActive(c.id)}
+              aria-label={t('Abrir chat con ') + c.profile.name}
+              aria-describedby={'preview-' + c.id + ' meta-' + c.id}
+              aria-current={active === c.id ? 'true' : undefined}
             >
               <Photo profile={c.profile} className="avatar" />
-              <span>
+              <span className="chat-person-copy">
                 <strong>
                   {c.profile.name}
                   {c.invitations.some((d) => d.status === 'accepted') && <Coffee size={15} />}
                 </strong>
-                <p>
-                  {c.proposals?.find((p) => p.status === 'accepted')
-                    ? '☕ ' +
-                      new Date(
-                        c.proposals.find((p) => p.status === 'accepted').day,
-                      ).toLocaleDateString(getLanguage()) +
-                      ' · ' +
-                      c.proposals.find((p) => p.status === 'accepted').place
-                    : c.lastMessage?.text || t('Di hola. Lo demás se conversa.')}
-                </p>
-                <small>
-                  {c.streak > 0
-                    ? '🔥 ' + c.streak + t(c.streak === 1 ? ' día de racha' : ' días de racha')
-                    : t('Conversación abierta')}
-                </small>
+                <p id={'preview-' + c.id}>{preview(c, user.id)}</p>
+                {confirmedChatPlan(c) ? (
+                  <small className="chat-plan-badge">
+                    {t('CITA')} · {formatPlanDate(confirmedChatPlan(c).day, getLanguage())} ·{' '}
+                    {confirmedChatPlan(c).place}
+                  </small>
+                ) : c.streak > 0 ? (
+                  <small className="chat-streak-badge">
+                    {t('RACHA · ')}
+                    {c.streak}
+                    {t(' DÍAS')}
+                  </small>
+                ) : (
+                  <small>{t('Conversación abierta')}</small>
+                )}
               </span>
-              {c.unread > 0 && (
-                <span className="unread-count" aria-label={c.unread + t(' mensajes sin leer')}>
-                  {c.unread}
-                </span>
-              )}
-              {c.lastMessage && <time>{time(c.lastMessage.createdAt)}</time>}
+              <span className="chat-person-meta" id={'meta-' + c.id}>
+                {c.lastMessage && (
+                  <time dateTime={new Date(c.lastMessage.createdAt).toISOString()}>
+                    {listTime(c.lastMessage.createdAt)}
+                  </time>
+                )}
+                {c.unread > 0 && (
+                  <span className="unread-count" aria-label={c.unread + t(' mensajes sin leer')}>
+                    {c.unread}
+                  </span>
+                )}
+              </span>
             </button>
           ))}
+        </div>
+        {!visibleChats.length && (
+          <div className="chat-filter-empty" role="status">
+            <MessageCircle size={24} />
+            <p>
+              {t(
+                chatSearch
+                  ? 'No hay conversaciones con ese nombre.'
+                  : listMode === 'unread'
+                    ? 'Estás al día. No tienes chats sin leer.'
+                    : listMode === 'dates'
+                      ? 'Tus citas confirmadas aparecerán aquí.'
+                      : listMode === 'archived'
+                        ? 'No tienes chats archivados.'
+                        : 'Tus conversaciones aparecerán aquí.',
+              )}
+            </p>
+            <button
+              className="text-link"
+              onClick={() => {
+                setChatSearch('');
+                setListMode('all');
+              }}
+            >
+              {t('Ver todos los chats')}
+            </button>
+          </div>
+        )}
       </aside>
       <section className="chat-conversation">
         {!active ? (
@@ -625,8 +776,8 @@ export default function Conversations({
               </div>
               <button
                 className="icon-button"
-                aria-label={t('Opciones de seguridad')}
-                onClick={() => safety(peer)}
+                aria-label={t('Más opciones del chat')}
+                onClick={() => setOptionsOpen(true)}
                 disabled={!peer}
               >
                 <MoreHorizontal size={22} />
@@ -639,7 +790,7 @@ export default function Conversations({
                 )}
               </p>
               <div>
-                <Button disabled={!detail} onClick={() => setDialog('plan')}>
+                <Button disabled={!detail} onClick={startDate}>
                   <Coffee size={17} />
                   {t('Invitar a salir')}
                 </Button>
@@ -661,15 +812,15 @@ export default function Conversations({
                 ))}
               </div>
             )}
+            {detail?.proposals?.find((p) => p.status === 'accepted') && (
+              <ConfirmedPlan
+                plan={detail.proposals.find((p) => p.status === 'accepted')}
+                peer={peer}
+                notify={notify}
+                onChange={() => setDialog('plan')}
+              />
+            )}
             <div className="chat-messages" aria-live="polite">
-              {detail?.proposals?.find((p) => p.status === 'accepted') && (
-                <ConfirmedPlan
-                  plan={detail.proposals.find((p) => p.status === 'accepted')}
-                  peer={peer}
-                  notify={notify}
-                  onChange={() => setDialog('plan')}
-                />
-              )}
               {loading ? (
                 <div className="loading">
                   <LoaderCircle className="spin" />
@@ -706,7 +857,7 @@ export default function Conversations({
                           {detail.signal.plan && 'Le gustaría: ' + detail.signal.plan + '. '}
                           {t('¿Te animas a invitar?')}
                         </p>
-                        <button className="text-link" onClick={() => setDialog('plan')}>
+                        <button className="text-link" onClick={startDate}>
                           {t('Invitar')}
                         </button>
                       </div>
@@ -791,7 +942,7 @@ export default function Conversations({
                             {t('¿LO LLEVAN A UN CAFÉ?')}
                           </h3>
                           <div>
-                            <button onClick={() => setDialog('plan')}>
+                            <button onClick={startDate}>
                               {t('Invitar a salir ')}
                               <Coffee size={14} />
                             </button>
@@ -840,7 +991,7 @@ export default function Conversations({
                                         await run('/proposals/' + p.id + '/answer', 'POST', {
                                           accept: false,
                                         });
-                                        setDialog('plan');
+                                        setDialog({ mode: 'plan', initialPlan: p });
                                       } catch (e) {
                                         notify(e.message, true);
                                       }
@@ -1045,25 +1196,135 @@ export default function Conversations({
           </>
         )}
       </section>
-      {dialog === 'plan' && detail && (
-        <DatePlanner detail={detail} run={run} onClose={closeDialog} />
+      {optionsOpen && peer && (
+        <Modal
+          title={t('Opciones del chat')}
+          className="chat-options-modal"
+          onClose={archiving ? () => {} : () => setOptionsOpen(false)}
+        >
+          <div className="chat-options-peer">
+            <Photo profile={peer} className="avatar" />
+            <div>
+              <h2>{peer.name}</h2>
+              <p>
+                {detail?.messageCount || 0}
+                {t(' mensajes')} · {detail?.streak || 0}
+                {t(' días de racha')}
+              </p>
+            </div>
+          </div>
+          <div className="chat-options-actions">
+            <ReferenceEntry
+              state={detail?.reference}
+              onClick={() => {
+                setOptionsOpen(false);
+                setDialog('reference');
+              }}
+            />
+            <button
+              disabled={archiving}
+              onClick={() => {
+                setOptionsOpen(false);
+                onProfile(peer);
+              }}
+            >
+              <UserRound size={19} />
+              {t('Ver su perfil')}
+            </button>
+            <button
+              disabled={!detail || archiving}
+              onClick={() => {
+                setOptionsOpen(false);
+                startDate();
+              }}
+            >
+              <Coffee size={19} />
+              {t('Invitar a salir')}
+            </button>
+            <button
+              disabled={!detail || archiving}
+              onClick={() => {
+                setOptionsOpen(false);
+                setDialog('signal');
+              }}
+            >
+              <Zap size={19} />
+              {t('Dar luz verde')}
+            </button>
+            <button disabled={!detail || archiving} onClick={archiveChat}>
+              {archiving ? (
+                <LoaderCircle className="spin" size={19} />
+              ) : detail?.archived ? (
+                <ArchiveRestore size={19} />
+              ) : (
+                <Archive size={19} />
+              )}
+              {t(detail?.archived ? 'Desarchivar chat' : 'Archivar chat')}
+            </button>
+            <button
+              className="chat-safety-option"
+              disabled={archiving}
+              onClick={() => {
+                setOptionsOpen(false);
+                safety(peer);
+              }}
+            >
+              <Shield size={19} />
+              {t('Reportar o bloquear')}
+            </button>
+          </div>
+          <p className="hint">
+            {t(
+              'Archivar solo cambia tu bandeja. Un mensaje nuevo de la otra persona recupera el chat.',
+            )}
+          </p>
+        </Modal>
       )}
-      {dialog && dialog !== 'plan' && detail && (
-        <DateDialog
-          key={
-            typeof dialog === 'string'
-              ? dialog
-              : dialog.mode + (dialog.invitationId || dialog.proposalId)
-          }
-          mode={typeof dialog === 'string' ? dialog : dialog.mode}
-          invitationId={dialog.invitationId}
-          proposalId={dialog.proposalId}
+      {(dialog === 'plan' || dialog?.mode === 'plan') && detail && (
+        <DatePlanner
           detail={detail}
-          user={user}
-          onClose={closeDialog}
+          initialPlan={dialog?.initialPlan}
           run={run}
+          onClose={closeDialog}
         />
       )}
+      {dialog === 'reference' && detail && (
+        <ReferenceComposer
+          detail={detail}
+          onClose={closeDialog}
+          onSaved={() => {
+            load().catch(() => {});
+            setDialog('references');
+          }}
+          onReport={() => {
+            closeDialog();
+            safety(peer);
+          }}
+        />
+      )}
+      {dialog === 'references' && detail && (
+        <ReferencesList profile={detail.profile} onClose={closeDialog} />
+      )}
+      {dialog &&
+        !['plan', 'reference', 'references'].includes(dialog) &&
+        dialog?.mode !== 'plan' &&
+        detail && (
+          <DateDialog
+            key={
+              typeof dialog === 'string'
+                ? dialog
+                : dialog.mode + (dialog.invitationId || dialog.proposalId)
+            }
+            mode={typeof dialog === 'string' ? dialog : dialog.mode}
+            invitationId={dialog.invitationId}
+            proposalId={dialog.proposalId}
+            detail={detail}
+            user={user}
+            onClose={closeDialog}
+            onCoordinate={() => setDialog('plan')}
+            run={run}
+          />
+        )}
     </div>
   );
 }

@@ -599,6 +599,14 @@
     "en": "Streamers you watch",
     "de": "Streamer, die du schaust"
   },
+  "streamers e influencers": {
+    "en": "Streamers and influencers",
+    "de": "Streamer und Influencer"
+  },
+  "agregar": {
+    "en": "Add",
+    "de": "Hinzufügen"
+  },
   "influencers": {
     "en": "Content creators",
     "de": "Influencer"
@@ -3338,5 +3346,957 @@
   "no disponible": {
     "en": "Unavailable",
     "de": "Nicht verfügbar"
+  },
+  "programa de afiliados": {
+    "en": "Affiliate program",
+    "de": "Partnerprogramm"
+  },
+  "tu principal beneficio será una versión sin anuncios": {
+    "en": "Your main benefit will be an ad-free version",
+    "de": "Dein wichtigster Vorteil wird eine werbefreie Version sein"
+  },
+  "también podrás obtener funciones premium que anunciaremos en su momento. pronto compartiremos las condiciones para acceder a estos beneficios.": {
+    "en": "You will also be able to earn premium features that we will announce in due course. We will share the conditions for accessing these benefits soon.",
+    "de": "Außerdem kannst du Premium-Funktionen erhalten, die wir zu gegebener Zeit ankündigen werden. Die Bedingungen für diese Vorteile geben wir demnächst bekannt."
+  },
+  "comparte tu enlace y consulta tus referidos.": {
+    "en": "Share your link and track your referrals.",
+    "de": "Teile deinen Link und behalte deine Empfehlungen im Blick."
+  },
+  "comparte tu enlace para invitar a onlyfachos y consulta cuántas personas se registran.": {
+    "en": "Share your link to invite people to OnlyFachos and see how many sign up.",
+    "de": "Teile deinen Link, um Personen zu OnlyFachos einzuladen und ihre Anmeldungen zu zählen."
+  },
+  "cargando afiliados…": {
+    "en": "Loading affiliate program…",
+    "de": "Partnerprogramm wird geladen …"
+  },
+  "activar mi enlace": {
+    "en": "Activate my link",
+    "de": "Meinen Link aktivieren"
+  },
+  "tu enlace de afiliado": {
+    "en": "Your affiliate link",
+    "de": "Dein Empfehlungslink"
+  },
+  "copiar enlace": {
+    "en": "Copy link",
+    "de": "Link kopieren"
+  },
+  "enlace copiado.": {
+    "en": "Link copied.",
+    "de": "Link kopiert."
+  },
+  "selecciona el enlace para copiarlo.": {
+    "en": "Select the link to copy it.",
+    "de": "Wähle den Link aus, um ihn zu kopieren."
+  },
+  "registros por invitación": {
+    "en": "Referred sign-ups",
+    "de": "Anmeldungen über Empfehlungen"
+  },
+  "cuentas confirmadas": {
+    "en": "Confirmed accounts",
+    "de": "Bestätigte Konten"
+  },
+  "se atribuyen los registros web al primer enlace válido abierto en el mismo navegador durante 30 días. la confirmación se completa por correo o google.": {
+    "en": "Web sign-ups are credited to the first valid link opened in the same browser within 30 days. Accounts are confirmed by email or Google.",
+    "de": "Web-Anmeldungen werden 30 Tage lang dem ersten gültigen Link im selben Browser zugeordnet. Die Bestätigung erfolgt per E-Mail oder über Google."
+  },
+  "si abres un enlace de afiliado, una cookie guarda la invitación hasta 30 días. si te registras con ella, guardamos la atribución junto a tu cuenta y el afiliado solo ve cifras de registros y confirmaciones. puedes borrar la cookie desde tu navegador.": {
+    "en": "When you open an affiliate link, a cookie remembers the invitation for up to 30 days. If you sign up with it, we record the referral with your account. The affiliate only sees totals for sign-ups and confirmations. You can delete the cookie in your browser.",
+    "de": "Wenn du einen Empfehlungslink öffnest, speichert ein Cookie die Einladung bis zu 30 Tage lang. Wenn du dich darüber anmeldest, speichern wir die Zuordnung in deinem Konto. Der Partner sieht nur die Anzahl der Anmeldungen und Bestätigungen. Das Cookie kannst du im Browser löschen."
+  },
+  "esta demo usa perfiles y conversaciones ficticios.": {
+    "en": "This demo uses fictional profiles and conversations.",
+    "de": "Diese Demo verwendet fiktive Profile und Gespräche."
+  },
+  "descargar en google play": {
+    "en": "Download on Google Play",
+    "de": "Bei Google Play herunterladen"
+  },
+  "tu invitado debe introducir tu código o enlace al crear su cuenta en la app. la confirmación se completa por correo o google.": {
+    "en": "Your invitee must enter your code or link when creating an account in the app. Confirmation is completed by email or Google.",
+    "de": "Eingeladene Personen müssen deinen Code oder Link bei der Registrierung in der App eingeben. Die Bestätigung erfolgt per E-Mail oder über Google."
+  },
+  "código o enlace de invitación (opcional)": {
+    "en": "Invitation code or link (optional)",
+    "de": "Einladungscode oder Link (optional)"
+  },
+  "introduce un código o enlace de invitación válido.": {
+    "en": "Enter a valid invitation code or link.",
+    "de": "Gib einen gültigen Einladungscode oder Link ein."
+  },
+  "correo confirmado. ya puedes iniciar sesión en la app.": {
+    "en": "Email confirmed. You can now sign in to the app.",
+    "de": "E-Mail bestätigt. Du kannst dich jetzt in der App anmelden."
+  },
+  "confirmando tu correo…": {
+    "en": "Confirming your email…",
+    "de": "Deine E-Mail wird bestätigt …"
+  },
+  "abrir google play": {
+    "en": "Open Google Play",
+    "de": "Google Play öffnen"
+  },
+  "añadir onlyfachos a tu iphone o ipad": {
+    "en": "Add OnlyFachos to your iPhone or iPad",
+    "de": "OnlyFachos auf deinem iPhone oder iPad installieren"
+  },
+  "en safari, abre compartir y elige añadir a pantalla de inicio. si aparece abrir como app web, actívalo y pulsa añadir.": {
+    "en": "In Safari, open Share and choose Add to Home Screen. If Open as Web App appears, turn it on and tap Add.",
+    "de": "Öffne in Safari Teilen und wähle Zum Home-Bildschirm. Falls Als Web-App öffnen angezeigt wird, aktiviere es und tippe auf Hinzufügen."
+  },
+  "publicidad": {
+    "en": "Advertising",
+    "de": "Werbung"
+  },
+  "publicidad de advertica": {
+    "en": "Advertica advertising",
+    "de": "Advertica-Werbung"
+  },
+  "google se usa únicamente para verificar tu identidad y obtener tu correo y nombre. no guardamos sus tokens de acceso. admob se ofrece en la app nativa, con consentimiento y anuncios no personalizados. la pwa para iphone y ipad puede mostrar banners de advertica en un marco separado. no enviamos valores, opiniones políticas, mensajes ni datos del perfil a los proveedores publicitarios.": {
+    "en": "Google verifies your identity and provides your email and name. We do not store its access tokens. The native app offers AdMob with consent and non-personalized ads. The iPhone and iPad PWA may show Advertica banners in a separate frame. We do not send values, political opinions, messages or profile data to advertising providers.",
+    "de": "Google bestätigt deine Identität und liefert E-Mail-Adresse und Namen. Wir speichern keine Zugriffstokens. Die native App bietet AdMob mit Einwilligung und nicht personalisierten Anzeigen. Die PWA für iPhone und iPad kann Advertica-Banner in einem separaten Frame zeigen. Wir senden keine Werte, politischen Meinungen, Nachrichten oder Profildaten an Werbeanbieter."
+  },
+  "esta versión está disponible para iphone y ipad.": {
+    "en": "This version is available for iPhone and iPad.",
+    "de": "Diese Version ist für iPhone und iPad verfügbar."
+  },
+  "no se pudo cargar el anuncio. comprueba tu conexión y, si usas un bloqueador, permite anuncios en onlyfachos.": {
+    "en": "The ad could not load. Check your connection and, if you use a blocker, allow ads on OnlyFachos.",
+    "de": "Die Anzeige konnte nicht geladen werden. Prüfe deine Verbindung und erlaube Anzeigen auf OnlyFachos, falls du einen Werbeblocker verwendest."
+  },
+  "reintentar anuncio": {
+    "en": "Retry ad",
+    "de": "Anzeige erneut laden"
+  },
+  "se define": {
+    "en": "IDENTIFIES AS",
+    "de": "SELBSTBILD"
+  },
+  "ver perfil completo": {
+    "en": "View full profile",
+    "de": "Ganzes Profil ansehen"
+  },
+  "ver más en el perfil de": {
+    "en": "See more on the profile of",
+    "de": "Mehr im Profil von"
+  },
+  "busca por streaming, autor, ciudad…": {
+    "en": "Search by channel, author, city…",
+    "de": "Nach Kanal, Autor, Stadt suchen…"
+  },
+  "indecisa": {
+    "en": "Undecided",
+    "de": "Unentschieden"
+  },
+  "tiene": {
+    "en": "Has children",
+    "de": "Hat Kinder"
+  },
+  "no quiere": {
+    "en": "Does not want children",
+    "de": "Kein Kinderwunsch"
+  },
+  "ver mi perfil público": {
+    "en": "View my public profile",
+    "de": "Mein öffentliches Profil ansehen"
+  },
+  "perfil completado": {
+    "en": "Profile completion",
+    "de": "Profilvollständigkeit"
+  },
+  "completa tu perfil a tu ritmo. política y religión son opcionales.": {
+    "en": "Complete your profile at your own pace. Politics and religion are optional.",
+    "de": "Vervollständige dein Profil in deinem Tempo. Politik und Religion sind optional."
+  },
+  "tu perfil está completo. puedes actualizarlo cuando quieras.": {
+    "en": "Your profile is complete. Update it whenever you like.",
+    "de": "Dein Profil ist vollständig. Du kannst es jederzeit aktualisieren."
+  },
+  "completa tu nombre": {
+    "en": "Add your name",
+    "de": "Ergänze deinen Namen"
+  },
+  "escribe una bio para presentarte": {
+    "en": "Write a bio to introduce yourself",
+    "de": "Stell dich mit einem Profiltext vor"
+  },
+  "agrega una segunda foto": {
+    "en": "Add a second photo",
+    "de": "Füge ein zweites Foto hinzu"
+  },
+  "agrega una foto más": {
+    "en": "Add another photo",
+    "de": "Füge ein weiteres Foto hinzu"
+  },
+  "completa tu ciudad": {
+    "en": "Add your city",
+    "de": "Ergänze deinen Wohnort"
+  },
+  "cuenta a qué te dedicas": {
+    "en": "Share what you do",
+    "de": "Erzähle, was du machst"
+  },
+  "agrega tu «hablemos de»": {
+    "en": "Add your conversation starter",
+    "de": "Ergänze deinen Gesprächseinstieg"
+  },
+  "agrega tus referentes favoritos": {
+    "en": "Add your favorite creators and artists",
+    "de": "Ergänze deine Lieblingsautoren und Künstler"
+  },
+  "agrega los idiomas que hablas": {
+    "en": "Add the languages you speak",
+    "de": "Ergänze deine Sprachen"
+  },
+  "completa lo básico de tu perfil": {
+    "en": "Complete your basic profile details",
+    "de": "Ergänze deine Profilgrundlagen"
+  },
+  "estadísticas de mi perfil": {
+    "en": "My profile statistics",
+    "de": "Meine Profilstatistik"
+  },
+  "no pudimos cargar tus estadísticas.": {
+    "en": "We could not load your statistics.",
+    "de": "Deine Statistik konnte nicht geladen werden."
+  },
+  "editar fotos": {
+    "en": "Edit photos",
+    "de": "Fotos bearbeiten"
+  },
+  "streamings, pensadores, artistas": {
+    "en": "Channels, thinkers, artists",
+    "de": "Kanäle, Denker, Künstler"
+  },
+  "corriente, fe, hijos, hablemos de": {
+    "en": "Views, faith, children, conversation starter",
+    "de": "Ansichten, Glaube, Kinder, Gesprächsthema"
+  },
+  "más sobre ti": {
+    "en": "More about you",
+    "de": "Mehr über dich"
+  },
+  "idiomas y viajes": {
+    "en": "Languages and travel",
+    "de": "Sprachen und Reisen"
+  },
+  "tu perfil está pausado; tus chats siguen disponibles.": {
+    "en": "Your profile is paused; your chats are still available.",
+    "de": "Dein Profil ist pausiert; deine Chats bleiben verfügbar."
+  },
+  "a tu ritmo": {
+    "en": "At your own pace",
+    "de": "In deinem Tempo"
+  },
+  "idiomas y viajes son opcionales. completa lo que quieras compartir.": {
+    "en": "Languages and travel are optional. Share as much as you like.",
+    "de": "Sprachen und Reisen sind optional. Teile, was du möchtest."
+  },
+  "agregar idioma": {
+    "en": "Add language",
+    "de": "Sprache hinzufügen"
+  },
+  "agregar país": {
+    "en": "Add country",
+    "de": "Land hinzufügen"
+  },
+  "escribe un país": {
+    "en": "Enter a country",
+    "de": "Land eingeben"
+  },
+  "quitar país": {
+    "en": "Remove country",
+    "de": "Land entfernen"
+  },
+  "al editar la lista, el total se calcula con los países que agregas.": {
+    "en": "When you edit the list, the total is calculated from the countries you add.",
+    "de": "Wenn du die Liste bearbeitest, wird die Anzahl aus den hinzugefügten Ländern berechnet."
+  },
+  "puedes agregar hasta 12 países.": {
+    "en": "You can add up to 12 countries.",
+    "de": "Du kannst bis zu 12 Länder hinzufügen."
+  },
+  "agrega el país escrito o vacía el campo antes de guardar.": {
+    "en": "Add the country you entered or clear the field before saving.",
+    "de": "Füge das eingegebene Land hinzu oder leere das Feld vor dem Speichern."
+  },
+  "escribe el idioma o quita la fila vacía.": {
+    "en": "Enter a language or remove the empty row.",
+    "de": "Gib eine Sprache ein oder entferne die leere Zeile."
+  },
+  "elige tu pregunta": {
+    "en": "Choose your question",
+    "de": "Wähle deine Frage"
+  },
+  "elige hasta tres preguntas y respóndelas a tu manera.": {
+    "en": "Choose up to three questions and answer in your own words.",
+    "de": "Wähle bis zu drei Fragen und beantworte sie mit deinen eigenen Worten."
+  },
+  "tipos de preguntas": {
+    "en": "Question categories",
+    "de": "Fragenkategorien"
+  },
+  "basadas": {
+    "en": "Based",
+    "de": "Politik"
+  },
+  "para conocerte": {
+    "en": "Getting to know you",
+    "de": "Zum Kennenlernen"
+  },
+  "preguntas disponibles": {
+    "en": "Available questions",
+    "de": "Verfügbare Fragen"
+  },
+  "ya en tu perfil": {
+    "en": "Already on your profile",
+    "de": "Bereits in deinem Profil"
+  },
+  "usar esta pregunta": {
+    "en": "Use this question",
+    "de": "Diese Frage verwenden"
+  },
+  "volver sin cambiar": {
+    "en": "Go back without changes",
+    "de": "Ohne Änderung zurück"
+  },
+  "tus preguntas": {
+    "en": "Your questions",
+    "de": "Deine Fragen"
+  },
+  "son opcionales. tus respuestas se muestran en el perfil completo.": {
+    "en": "They are optional. Your answers appear on your full profile.",
+    "de": "Sie sind optional. Deine Antworten erscheinen im vollständigen Profil."
+  },
+  "cambiar pregunta": {
+    "en": "Change question",
+    "de": "Frage ändern"
+  },
+  "responde con tus palabras…": {
+    "en": "Answer in your own words…",
+    "de": "Antworte mit deinen eigenen Worten…"
+  },
+  "quitar pregunta": {
+    "en": "Remove question",
+    "de": "Frage entfernen"
+  },
+  "quitar": {
+    "en": "Remove",
+    "de": "Entfernen"
+  },
+  "agregar pregunta": {
+    "en": "Add question",
+    "de": "Frage hinzufügen"
+  },
+  "agrega una pregunta": {
+    "en": "Add a question",
+    "de": "Füge eine Frage hinzu"
+  },
+  "agrega una pregunta para conocerte": {
+    "en": "Add a question to introduce yourself",
+    "de": "Ergänze eine Frage zum Kennenlernen"
+  },
+  "la respuesta anterior se borró. puedes deshacer el cambio.": {
+    "en": "The previous answer was cleared. You can undo this change.",
+    "de": "Die vorherige Antwort wurde gelöscht. Du kannst die Änderung rückgängig machen."
+  },
+  "pregunta agregada.": {
+    "en": "Question added.",
+    "de": "Frage hinzugefügt."
+  },
+  "pregunta quitada.": {
+    "en": "Question removed.",
+    "de": "Frage entfernt."
+  },
+  "responde la pregunta o quítala antes de guardar.": {
+    "en": "Answer the question or remove it before saving.",
+    "de": "Beantworte die Frage oder entferne sie vor dem Speichern."
+  },
+  "preguntas, idiomas y viajes son opcionales. comparte lo que quieras.": {
+    "en": "Questions, languages and travel are optional. Share what you like.",
+    "de": "Fragen, Sprachen und Reisen sind optional. Teile, was du möchtest."
+  },
+  "preguntas, idiomas y viajes": {
+    "en": "Questions, languages and travel",
+    "de": "Fragen, Sprachen und Reisen"
+  },
+  "quiero publicar estas respuestas sobre política en mi perfil.": {
+    "en": "I want to publish these answers about politics on my profile.",
+    "de": "Ich möchte diese Antworten über Politik in meinem Profil veröffentlichen."
+  },
+  "confirma que quieres publicar tus respuestas sobre política o elige preguntas para conocerte.": {
+    "en": "Confirm that you want to publish your political answers or choose getting-to-know-you questions.",
+    "de": "Bestätige die Veröffentlichung deiner politischen Antworten oder wähle Fragen zum Kennenlernen."
+  },
+  "no puedes repetir una pregunta en tu perfil.": {
+    "en": "You cannot repeat a question on your profile.",
+    "de": "Du kannst eine Frage nicht mehrfach verwenden."
+  },
+  "¿cuándo te volviste de derecha?": {
+    "en": "When did you become right-wing?",
+    "de": "Wann wurdest du politisch rechts?"
+  },
+  "hablemos de…": {
+    "en": "Let's talk about…",
+    "de": "Reden wir über…"
+  },
+  "mi opinión más impopular": {
+    "en": "My most unpopular opinion",
+    "de": "Meine unbeliebteste Meinung"
+  },
+  "el libro que le regalaría a un zurdo": {
+    "en": "The book I would give a left-winger",
+    "de": "Das Buch, das ich jemandem von links schenken würde"
+  },
+  "¿qué streaming o youtuber no te pierdes?": {
+    "en": "Which stream or YouTuber do you never miss?",
+    "de": "Welchen Stream oder YouTuber verpasst du nie?"
+  },
+  "el político que me hace cambiar de canal": {
+    "en": "The politician who makes me change the channel",
+    "de": "Der Politiker, bei dem ich umschalte"
+  },
+  "mi primera medida si llego a la moneda": {
+    "en": "My first action if I reach La Moneda",
+    "de": "Meine erste Maßnahme im Präsidentenpalast La Moneda"
+  },
+  "el impuesto que eliminaría mañana": {
+    "en": "The tax I would abolish tomorrow",
+    "de": "Die Steuer, die ich morgen abschaffen würde"
+  },
+  "mi personaje favorito de la historia de chile": {
+    "en": "My favorite figure in Chilean history",
+    "de": "Meine Lieblingsfigur der chilenischen Geschichte"
+  },
+  "la discusión que siempre gano en el asado familiar": {
+    "en": "The argument I always win at family barbecues",
+    "de": "Die Diskussion, die ich beim Familiengrillen immer gewinne"
+  },
+  "lo que le diría a mi yo de 15 años sobre política": {
+    "en": "What I would tell my 15-year-old self about politics",
+    "de": "Was ich meinem 15-jährigen Ich über Politik sagen würde"
+  },
+  "mi red flag política en una cita": {
+    "en": "My political red flag on a date",
+    "de": "Mein politisches Warnsignal bei einem Date"
+  },
+  "mi domingo ideal": {
+    "en": "My ideal Sunday",
+    "de": "Mein idealer Sonntag"
+  },
+  "no negocio esto en una relación": {
+    "en": "My non-negotiable in a relationship",
+    "de": "Was für mich in einer Beziehung nicht verhandelbar ist"
+  },
+  "mi primera cita perfecta": {
+    "en": "My perfect first date",
+    "de": "Mein perfektes erstes Date"
+  },
+  "me vas a caer bien si…": {
+    "en": "We will get along if…",
+    "de": "Wir werden uns mögen, wenn…"
+  },
+  "la canción que pongo en el asado": {
+    "en": "The song I play at a barbecue",
+    "de": "Das Lied, das ich beim Grillen spiele"
+  },
+  "una tradición que quiero heredarle a mis hijos": {
+    "en": "A tradition I want to pass on to my children",
+    "de": "Eine Tradition, die ich meinen Kindern weitergeben möchte"
+  },
+  "me río sin falla con…": {
+    "en": "What always makes me laugh…",
+    "de": "Worüber ich immer lache…"
+  },
+  "mi rincón favorito de chile": {
+    "en": "My favorite corner of Chile",
+    "de": "Mein Lieblingsort in Chile"
+  },
+  "mi green flag en alguien": {
+    "en": "A green flag I look for in someone",
+    "de": "Ein gutes Zeichen bei jemandem"
+  },
+  "el viaje que tengo pendiente": {
+    "en": "The trip still on my list",
+    "de": "Die Reise, die ich noch machen möchte"
+  },
+  "el plato de mi casa que te conquistaría": {
+    "en": "The homemade dish that would win you over",
+    "de": "Das Gericht von zu Hause, das dich überzeugen würde"
+  },
+  "cuando no estoy hablando de política, estoy…": {
+    "en": "When I am not talking about politics, I am…",
+    "de": "Wenn ich nicht über Politik rede, dann…"
+  },
+  "tú:": {
+    "en": "You:",
+    "de": "Du:"
+  },
+  "audio": {
+    "en": "Audio",
+    "de": "Audio"
+  },
+  "sticker": {
+    "en": "Sticker",
+    "de": "Sticker"
+  },
+  "abrir chat con": {
+    "en": "Open chat with",
+    "de": "Chat öffnen mit"
+  },
+  "más opciones del chat": {
+    "en": "More chat options",
+    "de": "Weitere Chatoptionen"
+  },
+  "opciones del chat": {
+    "en": "Chat options",
+    "de": "Chatoptionen"
+  },
+  "ver su perfil": {
+    "en": "View profile",
+    "de": "Profil ansehen"
+  },
+  "archivar chat": {
+    "en": "Archive chat",
+    "de": "Chat archivieren"
+  },
+  "desarchivar chat": {
+    "en": "Unarchive chat",
+    "de": "Chat wiederherstellen"
+  },
+  "reportar o bloquear": {
+    "en": "Report or block",
+    "de": "Melden oder blockieren"
+  },
+  "archivar solo cambia tu bandeja. un mensaje nuevo de la otra persona recupera el chat.": {
+    "en": "Archiving only changes your inbox. A new message from the other person brings the chat back.",
+    "de": "Archivieren ändert nur dein Postfach. Eine neue Nachricht der anderen Person holt den Chat zurück."
+  },
+  "chat archivado. la otra persona no recibe un aviso.": {
+    "en": "Chat archived. The other person is not notified.",
+    "de": "Chat archiviert. Die andere Person wird nicht benachrichtigt."
+  },
+  "chat devuelto a tu bandeja.": {
+    "en": "Chat returned to your inbox.",
+    "de": "Chat wieder in deinem Postfach."
+  },
+  "conversaciones": {
+    "en": "Conversations",
+    "de": "Unterhaltungen"
+  },
+  "no hay conversaciones con ese nombre.": {
+    "en": "No conversations match that name.",
+    "de": "Keine Unterhaltung mit diesem Namen gefunden."
+  },
+  "estás al día. no tienes chats sin leer.": {
+    "en": "You are up to date. No unread chats.",
+    "de": "Du bist auf dem neuesten Stand. Keine ungelesenen Chats."
+  },
+  "tus citas confirmadas aparecerán aquí.": {
+    "en": "Your confirmed dates will appear here.",
+    "de": "Deine bestätigten Dates erscheinen hier."
+  },
+  "no tienes chats archivados.": {
+    "en": "You have no archived chats.",
+    "de": "Du hast keine archivierten Chats."
+  },
+  "tus conversaciones aparecerán aquí.": {
+    "en": "Your conversations will appear here.",
+    "de": "Deine Unterhaltungen erscheinen hier."
+  },
+  "ver todos los chats": {
+    "en": "View all chats",
+    "de": "Alle Chats ansehen"
+  },
+  "hay una propuesta pendiente": {
+    "en": "There is a pending proposal",
+    "de": "Ein Vorschlag steht noch aus"
+  },
+  "vuelve al chat para responderla o retirar tu propuesta antes de enviar otra.": {
+    "en": "Return to the chat to respond or withdraw your proposal before sending another.",
+    "de": "Kehre zum Chat zurück, um zu antworten oder deinen Vorschlag zurückzuziehen, bevor du einen neuen sendest."
+  },
+  "volver al chat": {
+    "en": "Back to chat",
+    "de": "Zurück zum Chat"
+  },
+  "tu plan actual se conserva": {
+    "en": "Your current plan stays in place",
+    "de": "Dein aktueller Plan bleibt bestehen"
+  },
+  "el cambio solo se confirma cuando la otra persona lo acepta.": {
+    "en": "The change is only confirmed when the other person accepts.",
+    "de": "Die Änderung wird erst bestätigt, wenn die andere Person zustimmt."
+  },
+  "elige un día y una hora para proponer. la otra persona podrá aceptar o sugerir otro momento.": {
+    "en": "Choose a day and time to propose. The other person can accept or suggest another time.",
+    "de": "Wähle einen Tag und eine Uhrzeit. Die andere Person kann zustimmen oder einen anderen Termin vorschlagen."
+  },
+  "días disponibles para proponer": {
+    "en": "Days you can propose",
+    "de": "Tage für deinen Vorschlag"
+  },
+  "fecha de la cita": {
+    "en": "Date of the meeting",
+    "de": "Datum des Treffens"
+  },
+  "otra hora": {
+    "en": "Another time",
+    "de": "Andere Uhrzeit"
+  },
+  "tu propuesta": {
+    "en": "Your proposal",
+    "de": "Dein Vorschlag"
+  },
+  "escribe el lugar de encuentro": {
+    "en": "Enter the meeting place",
+    "de": "Gib den Treffpunkt ein"
+  },
+  "escribe el nombre, dirección y ciudad del lugar de encuentro.": {
+    "en": "Enter the name, address and city of the meeting place.",
+    "de": "Gib Name, Adresse und Ort des Treffpunkts ein."
+  },
+  "cita · onlyfachos": {
+    "en": "Date · OnlyFachos",
+    "de": "Date · OnlyFachos"
+  },
+  "mi plan:": {
+    "en": "My plan:",
+    "de": "Mein Plan:"
+  },
+  "mi plan de cita": {
+    "en": "My date plan",
+    "de": "Mein Date-Plan"
+  },
+  "¡cita confirmada!": {
+    "en": "Date confirmed!",
+    "de": "Date bestätigt!"
+  },
+  "¡quieren verse!": {
+    "en": "You both want to meet!",
+    "de": "Ihr möchtet euch treffen!"
+  },
+  "el siguiente paso es acordar día, hora y lugar.": {
+    "en": "Next, agree on a day, time and place.",
+    "de": "Vereinbart als Nächstes Tag, Uhrzeit und Treffpunkt."
+  },
+  "hay una invitación pendiente": {
+    "en": "There is a pending invitation",
+    "de": "Eine Einladung steht noch aus"
+  },
+  "la invitación se responde en el chat. todavía falta acordar día y lugar.": {
+    "en": "Respond to the invitation in the chat. Day and place still need to be agreed.",
+    "de": "Antworte im Chat auf die Einladung. Tag und Ort müssen noch vereinbart werden."
+  },
+  "enviando…": {
+    "en": "Sending…",
+    "de": "Wird gesendet…"
+  },
+  "cita confirmada": {
+    "en": "Date confirmed",
+    "de": "Date bestätigt"
+  },
+  "referencias": {
+    "en": "References",
+    "de": "Referenzen"
+  },
+  "referencia": {
+    "en": "Reference",
+    "de": "Referenz"
+  },
+  "dejar referencia": {
+    "en": "Leave a reference",
+    "de": "Referenz hinterlassen"
+  },
+  "ya le dejaste una referencia": {
+    "en": "You already left a reference",
+    "de": "Du hast bereits eine Referenz hinterlassen"
+  },
+  "una por persona. puedes retirarla desde mi perfil.": {
+    "en": "One per person. You can withdraw it in My profile.",
+    "de": "Eine pro Person. Du kannst sie unter Mein Profil zurückziehen."
+  },
+  "desbloqueada: ya hablaron harto.": {
+    "en": "Unlocked: you have talked a lot.",
+    "de": "Freigeschaltet: Ihr habt viel miteinander gesprochen."
+  },
+  "se necesitan 101 mensajes, 3 días distintos y al menos 30 mensajes de cada persona.": {
+    "en": "Requires 101 messages over 3 different days and at least 30 messages from each person.",
+    "de": "Erforderlich sind 101 Nachrichten an 3 verschiedenen Tagen und mindestens 30 Nachrichten von jeder Person."
+  },
+  "faltan:": {
+    "en": "Still needed:",
+    "de": "Es fehlen:"
+  },
+  "mensajes ·": {
+    "en": "messages ·",
+    "de": "Nachrichten ·"
+  },
+  "días ·": {
+    "en": "days ·",
+    "de": "Tage ·"
+  },
+  "para que ambos lleguen al mínimo individual.": {
+    "en": "for both to reach the individual minimum.",
+    "de": "damit beide die persönliche Mindestanzahl erreichen."
+  },
+  "elige entre una y tres cualidades.": {
+    "en": "Choose between one and three qualities.",
+    "de": "Wähle eine bis drei Eigenschaften."
+  },
+  "hablaron harto con": {
+    "en": "YOU HAVE TALKED A LOT WITH",
+    "de": "DU HAST VIEL GESPROCHEN MIT"
+  },
+  "¿le dejas una referencia?": {
+    "en": "LEAVE THEM A REFERENCE?",
+    "de": "EINE REFERENZ HINTERLASSEN?"
+  },
+  "comparte cómo fue conversar. la referencia no muestra citas, invitaciones ni rechazos.": {
+    "en": "Share what talking was like. The reference does not show dates, invitations or rejections.",
+    "de": "Beschreibe euer Gespräch. Die Referenz zeigt keine Treffen, Einladungen oder Absagen."
+  },
+  "mensajes en": {
+    "en": "messages over",
+    "de": "Nachrichten an"
+  },
+  "días distintos. solo cuentan mensajes de conversación, fotos y audio; se excluyen stickers y mensajes de solo emojis.": {
+    "en": "different days. Conversation messages, photos and audio count; stickers and emoji-only messages do not.",
+    "de": "verschiedenen Tagen. Gesprächsnachrichten, Fotos und Audio zählen; Sticker und reine Emoji-Nachrichten nicht."
+  },
+  "es… (elige hasta 3)": {
+    "en": "IS… (choose up to 3)",
+    "de": "IST… (bis zu 3 auswählen)"
+  },
+  "buena conversa": {
+    "en": "Good conversation",
+    "de": "Gute Gespräche"
+  },
+  "respetuoso": {
+    "en": "Respectful",
+    "de": "Respektvoll"
+  },
+  "respetuosa": {
+    "en": "Respectful",
+    "de": "Respektvoll"
+  },
+  "atento": {
+    "en": "Thoughtful",
+    "de": "Aufmerksam"
+  },
+  "atenta": {
+    "en": "Thoughtful",
+    "de": "Aufmerksam"
+  },
+  "divertido": {
+    "en": "Fun",
+    "de": "Humorvoll"
+  },
+  "divertida": {
+    "en": "Fun",
+    "de": "Humorvoll"
+  },
+  "sabe de lo que habla": {
+    "en": "Knows their stuff",
+    "de": "Kennt sich aus"
+  },
+  "es quien dice ser": {
+    "en": "Is who they say they are",
+    "de": "Ist, wer die Person vorgibt zu sein"
+  },
+  "una frase (opcional)": {
+    "en": "A sentence (optional)",
+    "de": "Ein Satz (optional)"
+  },
+  "cuenta algo positivo de la conversación, sin datos personales.": {
+    "en": "Share something positive about the conversation, without personal details.",
+    "de": "Schreibe etwas Positives über das Gespräch, ohne persönliche Daten."
+  },
+  "las cualidades se publican al instante. la frase solo será visible después de revisión.": {
+    "en": "Qualities are published immediately. The sentence is only visible after review.",
+    "de": "Eigenschaften werden sofort veröffentlicht. Der Satz wird erst nach Prüfung sichtbar."
+  },
+  "firma de la referencia": {
+    "en": "Reference signature",
+    "de": "Unterschrift der Referenz"
+  },
+  "con mi nombre": {
+    "en": "With my name",
+    "de": "Mit meinem Namen"
+  },
+  "anónima": {
+    "en": "Anonymous",
+    "de": "Anonym"
+  },
+  "no mostraremos tu nombre. evita detalles que permitan reconocerte en la frase. el equipo de moderación puede revisar la autoría.": {
+    "en": "Your name will not be shown. Avoid details that could identify you in the sentence. Moderators can review authorship.",
+    "de": "Dein Name wird nicht angezeigt. Vermeide Details, die dich im Satz erkennbar machen. Das Moderationsteam kann die Urheberschaft prüfen."
+  },
+  "tu nombre se mostrará junto a la referencia.": {
+    "en": "Your name will appear with the reference.",
+    "de": "Dein Name wird neben der Referenz angezeigt."
+  },
+  "solo referencias positivas. una vez enviada no se puede editar; puedes retirarla desde mi perfil.": {
+    "en": "Positive references only. Once sent, it cannot be edited; you can withdraw it in My profile.",
+    "de": "Nur positive Referenzen. Nach dem Senden nicht bearbeitbar; unter Mein Profil kannst du sie zurückziehen."
+  },
+  "si algo estuvo mal, usa reportar: eso no se publica.": {
+    "en": "If something went wrong, use Report: it is private.",
+    "de": "Wenn etwas nicht in Ordnung war, nutze Melden: Das bleibt privat."
+  },
+  "ahora no": {
+    "en": "Not now",
+    "de": "Jetzt nicht"
+  },
+  "basada en conversación ·": {
+    "en": "Based on conversation ·",
+    "de": "Basiert auf Gesprächen ·"
+  },
+  "ver todas las referencias": {
+    "en": "View all references",
+    "de": "Alle Referenzen ansehen"
+  },
+  "volver al resumen": {
+    "en": "Back to summary",
+    "de": "Zurück zur Übersicht"
+  },
+  "lo que dicen quienes ya conversaron con esta persona.": {
+    "en": "What people who have already talked to this person say.",
+    "de": "Was Personen sagen, die bereits mit dieser Person gesprochen haben."
+  },
+  "ver más": {
+    "en": "See more",
+    "de": "Mehr anzeigen"
+  },
+  "todavía no hay referencias visibles.": {
+    "en": "There are no visible references yet.",
+    "de": "Es gibt noch keine sichtbaren Referenzen."
+  },
+  "la persona puede ocultar referencias de su perfil, pero no editarlas. son opiniones de usuarios, no una verificación de identidad.": {
+    "en": "The person can hide references from their profile, but cannot edit them. These are user opinions, not identity verification.",
+    "de": "Die Person kann Referenzen im Profil ausblenden, aber nicht bearbeiten. Es sind Meinungen von Nutzern, keine Identitätsprüfung."
+  },
+  "mis referencias": {
+    "en": "My references",
+    "de": "Meine Referenzen"
+  },
+  "recibidas y escritas": {
+    "en": "Received and written",
+    "de": "Erhaltene und geschriebene"
+  },
+  "frase pendiente de revisión": {
+    "en": "Sentence awaiting review",
+    "de": "Satz wartet auf Prüfung"
+  },
+  "frase aprobada": {
+    "en": "Sentence approved",
+    "de": "Satz freigegeben"
+  },
+  "frase no aprobada": {
+    "en": "Sentence not approved",
+    "de": "Satz nicht freigegeben"
+  },
+  "sin frase": {
+    "en": "No sentence",
+    "de": "Ohne Satz"
+  },
+  "recibidas: oculta o vuelve a mostrar. escritas: retira una referencia sin editarla.": {
+    "en": "Received: hide or show again. Written: withdraw a reference without editing it.",
+    "de": "Erhaltene: ausblenden oder wieder anzeigen. Geschriebene: zurückziehen, ohne sie zu bearbeiten."
+  },
+  "tipo de referencias": {
+    "en": "Reference type",
+    "de": "Art der Referenzen"
+  },
+  "recibidas": {
+    "en": "Received",
+    "de": "Erhaltene"
+  },
+  "escritas": {
+    "en": "Written",
+    "de": "Geschriebene"
+  },
+  "oculta: no aparece ni cuenta en tu perfil.": {
+    "en": "Hidden: it is not displayed or counted on your profile.",
+    "de": "Ausgeblendet: Wird im Profil weder angezeigt noch mitgezählt."
+  },
+  "visible en tu perfil.": {
+    "en": "Visible on your profile.",
+    "de": "In deinem Profil sichtbar."
+  },
+  "volver a mostrar": {
+    "en": "Show again",
+    "de": "Wieder anzeigen"
+  },
+  "ocultar del perfil": {
+    "en": "Hide from profile",
+    "de": "Im Profil ausblenden"
+  },
+  "para": {
+    "en": "For",
+    "de": "Für"
+  },
+  "la referencia dejará de verse. no podrás escribir otra para esta persona.": {
+    "en": "The reference will no longer be visible. You cannot write another for this person.",
+    "de": "Die Referenz wird nicht mehr angezeigt. Du kannst keine weitere für diese Person schreiben."
+  },
+  "confirmar retirada": {
+    "en": "Confirm withdrawal",
+    "de": "Zurückziehen bestätigen"
+  },
+  "retirar referencia": {
+    "en": "Withdraw reference",
+    "de": "Referenz zurückziehen"
+  },
+  "todavía no tienes referencias en esta sección.": {
+    "en": "You have no references in this section yet.",
+    "de": "Du hast noch keine Referenzen in diesem Bereich."
+  },
+  "todavía no se cumplen los requisitos para dejar una referencia.": {
+    "en": "The requirements to leave a reference have not been met yet.",
+    "de": "Die Voraussetzungen für eine Referenz sind noch nicht erfüllt."
+  },
+  "referencia no disponible.": {
+    "en": "Reference unavailable.",
+    "de": "Referenz nicht verfügbar."
+  },
+  "frases de referencias": {
+    "en": "Reference sentences",
+    "de": "Referenztexte"
+  },
+  "revisa que sean positivas y que no incluyan insultos, datos de contacto ni contenido sexual. las cualidades ya son visibles.": {
+    "en": "Check that they are positive and contain no insults, contact details or sexual content. Qualities are already visible.",
+    "de": "Prüfe, dass sie positiv sind und keine Beleidigungen, Kontaktdaten oder sexuellen Inhalte enthalten. Eigenschaften sind bereits sichtbar."
+  },
+  "aprobadas": {
+    "en": "Approved",
+    "de": "Freigegeben"
+  },
+  "no aprobadas": {
+    "en": "Not approved",
+    "de": "Nicht freigegeben"
+  },
+  "aprobar frase": {
+    "en": "Approve sentence",
+    "de": "Satz freigeben"
+  },
+  "no aprobar frase": {
+    "en": "Do not approve sentence",
+    "de": "Satz ablehnen"
+  },
+  "no hay frases en este estado.": {
+    "en": "There are no sentences with this status.",
+    "de": "Es gibt keine Sätze mit diesem Status."
+  },
+  "comparte cómo fue conversar. la app no añade información sobre citas, invitaciones ni rechazos.": {
+    "en": "Share what talking was like. The app does not add information about dates, invitations or rejections.",
+    "de": "Beschreibe euer Gespräch. Die App fügt keine Angaben über Treffen, Einladungen oder Absagen hinzu."
+  },
+  "revisa que sean positivas y que no incluyan insultos, datos de contacto, contenido sexual ni información sobre citas o rechazos. las cualidades ya son visibles.": {
+    "en": "Check that they are positive and contain no insults, contact details, sexual content or information about dates or rejections. Qualities are already visible.",
+    "de": "Prüfe, dass sie positiv sind und keine Beleidigungen, Kontaktdaten, sexuellen Inhalte oder Angaben über Treffen oder Absagen enthalten. Eigenschaften sind bereits sichtbar."
   }
 }

@@ -23,6 +23,11 @@ import { updatesAvailable } from './app-updates.mjs';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Button, Modal, Photo, locationLabel } from './Shared';
+import { communityCardContent } from './community-card.mjs';
+import { profileCompletion } from './profile-completion.mjs';
+import ProfileExtras from './ProfileExtras';
+import { ProfileReferences, ManageReferences, ReferencesList } from './References';
+import { promptByCode } from '../server/profile-prompts.mjs';
 
 export function Toggle({ label, hint, checked, onChange, disabled = false }) {
   return (
@@ -56,6 +61,9 @@ function Row({ title, value, hint, onClick, disabled = false }) {
   );
 }
 export function ProfileDetail({ profile: p, me, onWrite, safety, onClose }) {
+  const [referencesOpen, setReferencesOpen] = useState(false);
+  if (referencesOpen)
+    return <ReferencesList profile={p} onClose={() => setReferencesOpen(false)} />;
   const c = p.community || {},
     photos = c.photos?.length ? c.photos : [p.photo],
     common = p.common || [];
@@ -142,6 +150,14 @@ export function ProfileDetail({ profile: p, me, onWrite, safety, onClose }) {
             <h2>{c.debate}</h2>
           </blockquote>
         )}
+        {c.prompts
+          ?.filter((item) => item.answer?.trim() && promptByCode(item.code))
+          .map((item) => (
+            <blockquote className="debate profile-public-prompt" key={item.code}>
+              <mark>{t(promptByCode(item.code).text)}</mark>
+              <p>{item.answer}</p>
+            </blockquote>
+          ))}
         {photos.slice(2).map((src, i) => (
           <img
             key={i}
@@ -150,6 +166,7 @@ export function ProfileDetail({ profile: p, me, onWrite, safety, onClose }) {
             alt={t('Foto ') + (i + 3) + t(' de ') + p.name}
           />
         ))}
+        <ProfileReferences profile={p} onOpen={() => setReferencesOpen(true)} />
       </div>
       <footer className="detail-footer">
         <button
@@ -167,28 +184,42 @@ export function ProfileDetail({ profile: p, me, onWrite, safety, onClose }) {
     </Modal>
   );
 }
-export function BetaAccount({ user, onEdit, onPreview, onSettings, saveSettings, onPro, notify }) {
+export function BetaAccount({
+  user,
+  onEdit,
+  onPreview,
+  onSettings,
+  onAffiliate,
+  onProfileSaved,
+  saveSettings,
+  onPro,
+  notify,
+}) {
   const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(false);
+  const [statsReload, setStatsReload] = useState(0);
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const [referencesOpen, setReferencesOpen] = useState(false);
+  const [pauseBusy, setPauseBusy] = useState(false);
   useEffect(() => {
+    let alive = true;
+    setStats(null);
+    setStatsError(false);
     api('/me/stats')
-      .then(setStats)
-      .catch((e) => notify(e.message, true));
-  }, [user.id]);
+      .then((data) => {
+        if (alive) setStats(data);
+      })
+      .catch(() => {
+        if (alive) setStatsError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user.id, statsReload]);
   const c = user.community || {},
     photos = c.photos?.length ? c.photos : user.photo ? [user.photo] : [];
-  const complete = [
-    !!user.name,
-    !!user.bio,
-    photos.length >= 2,
-    photos.length >= 3,
-    !!user.city,
-    !!user.occupation,
-    !!c.debate,
-    !!(c.artists?.length || c.authors?.length || c.streamers?.length),
-    !!c.languages?.length,
-    !!user.intention,
-  ];
-  const percent = Math.round((100 * complete.filter(Boolean).length) / complete.length);
+  const { percent, next } = profileCompletion(user);
+  const current = communityCardContent(user).facts[2][1];
   return (
     <section className="beta-page account-beta">
       <div className="beta-heading">
@@ -198,13 +229,19 @@ export function BetaAccount({ user, onEdit, onPreview, onSettings, saveSettings,
         </button>
       </div>
       <div className="beta-identity">
-        <Photo profile={user} className="account-avatar" />
+        <button
+          className="account-avatar-button"
+          aria-label={t('Ver mi perfil público')}
+          onClick={onPreview}
+        >
+          <Photo profile={user} className="account-avatar" />
+        </button>
         <div className="account-identity-copy">
           <h2>
             {user.name}, {user.age}
           </h2>
           <p>
-            <span className="current-tag">{t(c.current) || t('Ideas propias')}</span>
+            <span className="current-tag">{t(current) || t('Ideas propias')}</span>
           </p>
           {user.occupation && <p>{user.occupation}</p>}
           <p>{locationLabel(user)}</p>
@@ -227,14 +264,29 @@ export function BetaAccount({ user, onEdit, onPreview, onSettings, saveSettings,
           {percent}%
         </b>
         <strong>{percent}%</strong>
-        <progress value={percent} max="100" />
+        <progress aria-label={t('Perfil completado')} value={percent} max="100" />
         <small>
           {t(
-            'Una bio, tus fotos y tu «Hablemos de» ayudan a romper el hielo. Los datos de política y religión son opcionales.',
+            next
+              ? 'Completa tu perfil a tu ritmo. Política y religión son opcionales.'
+              : 'Tu perfil está completo. Puedes actualizarlo cuando quieras.',
           )}
         </small>
+        {next && (
+          <button
+            className="text-link completion-next"
+            onClick={() => (next.section === 'extras' ? setExtrasOpen(true) : onEdit(next.section))}
+          >
+            {t(next.label)}
+            <ArrowRight size={14} />
+          </button>
+        )}
       </section>
-      <div className="beta-stats">
+      <div
+        className="beta-stats account-stats"
+        aria-label={t('Estadísticas de mi perfil')}
+        aria-busy={!stats && !statsError}
+      >
         {[
           ['VISITAS', stats?.visits],
           ['CHATS', stats?.chats],
@@ -246,6 +298,14 @@ export function BetaAccount({ user, onEdit, onPreview, onSettings, saveSettings,
           </div>
         ))}
       </div>
+      {statsError && (
+        <p className="hint account-stats-error" role="status">
+          {t('No pudimos cargar tus estadísticas.')}{' '}
+          <button className="text-link" onClick={() => setStatsReload((n) => n + 1)}>
+            {t('Reintentar')}
+          </button>
+        </p>
+      )}
       <button className="pro-banner" onClick={onPro}>
         <Sparkles />
         <span>
@@ -260,7 +320,7 @@ export function BetaAccount({ user, onEdit, onPreview, onSettings, saveSettings,
           {photos.length}/6
         </h4>
         <button className="text-link" onClick={() => onEdit(1)}>
-          {t('Ordenar')}
+          {t('Editar fotos')}
         </button>
       </div>
       <div className="beta-photos">
@@ -273,28 +333,69 @@ export function BetaAccount({ user, onEdit, onPreview, onSettings, saveSettings,
       </div>
       <div className="beta-group">
         <Row
+          title={t('Mis referencias')}
+          hint={t('Recibidas y escritas')}
+          onClick={() => setReferencesOpen(true)}
+        />
+        {onAffiliate && (
+          <Row
+            title={t('Programa de afiliados')}
+            hint={t('Comparte tu enlace y consulta tus referidos.')}
+            onClick={onAffiliate}
+          />
+        )}
+        <Row
           title={t('Lo básico')}
           hint={t('Nombre, bio, ciudad, sexo, trabajo')}
           onClick={() => onEdit(1)}
         />
         <Row
           title={t('Qué consumes')}
-          hint={t('Streamers, pensadores, artistas')}
+          hint={t('Streamings, pensadores, artistas')}
           onClick={() => onEdit(2)}
         />
         <Row
           title={t('Tu lado del espectro')}
-          hint={t('Corriente, fe, hijos, idiomas, viajes')}
+          hint={t('Corriente, fe, hijos, Hablemos de')}
           onClick={() => onEdit(3)}
+        />
+        <Row
+          title={t('Más sobre ti')}
+          hint={t('Preguntas, idiomas y viajes')}
+          onClick={() => setExtrasOpen(true)}
         />
         <Toggle
           label={t('Pausar perfil')}
-          hint={t('Nadie nuevo te ve; tus chats siguen')}
+          hint={t(
+            user.settings?.paused
+              ? 'Tu perfil está pausado; tus chats siguen disponibles.'
+              : 'Nadie nuevo te ve; tus chats siguen',
+          )}
           checked={user.settings?.paused}
-          onChange={(paused) => saveSettings({ paused })}
+          disabled={pauseBusy}
+          onChange={async (paused) => {
+            setPauseBusy(true);
+            try {
+              await saveSettings({ paused });
+            } finally {
+              setPauseBusy(false);
+            }
+          }}
         />
       </div>
       <p className="hint beta-version">{t('ONLYFACHOS · BETA 1 · MAYORES DE 18 AÑOS')}</p>
+      {extrasOpen && (
+        <ProfileExtras
+          user={user}
+          onClose={() => setExtrasOpen(false)}
+          onSaved={(next) => {
+            onProfileSaved(next);
+            setExtrasOpen(false);
+            notify('Perfil guardado. Ya tiene tu toque.');
+          }}
+        />
+      )}
+      {referencesOpen && <ManageReferences user={user} onClose={() => setReferencesOpen(false)} />}
     </section>
   );
 }
