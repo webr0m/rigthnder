@@ -342,9 +342,20 @@ test('user search is literal and paginated, conversation metadata never contains
   const result = await f.request('/api/admin/conversations?user=alpha&state=started', session);
   assert.equal(result.data.total, 1);
   assert.equal(result.data.conversations[0].message_count, 1);
+  assert.equal(result.data.conversations[0].messages_a, 1);
+  assert.equal(result.data.conversations[0].messages_b, 0);
   assert.equal(result.data.conversations[0].opened_by, 1);
   assert.ok(!JSON.stringify(result.data).includes('PRIVATE-MESSAGE-CONTENT'));
   assert.equal((await f.request('/api/admin/conversations?state=mutual', session)).data.total, 0);
+  f.db
+    .prepare('INSERT INTO messages(id,match_id,sender_id,text,created_at) VALUES(?,?,?,?,?)')
+    .run('m2', 'chat', b.id, 'Another private message', Date.now() + 1);
+  const mutual = await f.request('/api/admin/conversations?state=mutual', session);
+  assert.equal(mutual.data.total, 1);
+  assert.equal(mutual.data.conversations[0].message_count, 2);
+  assert.equal(mutual.data.conversations[0].messages_a, 1);
+  assert.equal(mutual.data.conversations[0].messages_b, 1);
+  assert.equal(mutual.data.conversations[0].senders, 2);
 });
 
 test('administrative deletion requires reauthentication and exact ID, cascades data and anonymizes audit', async (t) => {

@@ -17,15 +17,17 @@ const liveFrom = `FROM app_presence p JOIN sessions s ON s.token_hash=p.session_
 const conversations = `WITH conversations AS (
   SELECT m.id,m.user_a,m.user_b,m.created_at,a.name AS name_a,b.name AS name_b,
     a.email AS email_a,b.email AS email_b,
-    coalesce(msg.message_count,0) AS message_count,coalesce(msg.senders,0) AS senders,
-    msg.last_message_at,
+    count(msg.id) AS message_count,count(DISTINCT msg.sender_id) AS senders,
+    coalesce(sum(msg.sender_id=m.user_a),0) AS messages_a,
+    coalesce(sum(msg.sender_id=m.user_b),0) AS messages_b,
+    max(msg.created_at) AS last_message_at,
     (SELECT count(*) FROM conversation_reads r WHERE r.conversation_id=m.id) AS opened_by,
     (SELECT count(*) FROM date_invitations d WHERE d.conversation_id=m.id) AS invitations,
     (SELECT count(*) FROM date_proposals d WHERE d.conversation_id=m.id AND d.status='accepted') AS confirmed_dates
   FROM matches m JOIN users a ON a.id=m.user_a JOIN users b ON b.id=m.user_b
-  LEFT JOIN (SELECT match_id,count(*) AS message_count,count(DISTINCT sender_id) AS senders,
-    max(created_at) AS last_message_at FROM messages GROUP BY match_id) msg ON msg.match_id=m.id
+  LEFT JOIN messages msg ON msg.match_id=m.id
   WHERE ${realPair}
+  GROUP BY m.id
 )`;
 const pagination = {
   limit: z.coerce.number().int().min(1).max(50).default(25),

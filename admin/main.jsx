@@ -14,8 +14,11 @@ import {
   LayoutDashboard,
   ClipboardList,
   Radio,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { adminApi, setAdminCsrf } from './api.mjs';
+import { applyAdminTheme, setAdminTheme, watchSystemTheme } from './theme.mjs';
 import './styles.css';
 
 const number = (value) => new Intl.NumberFormat('es').format(value ?? 0);
@@ -190,7 +193,21 @@ function Pager({ data, offset, setOffset }) {
     </div>
   );
 }
-function Login({ onLogin }) {
+function ThemeToggle({ theme, onToggle }) {
+  const next = theme === 'dark' ? 'claro' : 'oscuro';
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={onToggle}
+      aria-label={'Cambiar a modo ' + next}
+      title={'Modo ' + next}
+    >
+      {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+    </button>
+  );
+}
+function Login({ onLogin, theme, onToggleTheme }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event) {
@@ -214,7 +231,10 @@ function Login({ onLogin }) {
   return (
     <main className="login-shell">
       <section className="login-card">
-        <ShieldCheck size={36} />
+        <div className="login-head">
+          <ShieldCheck size={36} />
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+        </div>
         <p className="eyebrow">ONLYFACHOS · CONTROL PRIVADO</p>
         <h1>Administración</h1>
         <p>Acceso exclusivo del equipo autorizado. Las cuentas de la app no tienen acceso.</p>
@@ -904,7 +924,10 @@ function ConversationList({ user, clearUser, openUser }) {
       <div className="section-heading">
         <div>
           <h2>Interacciones entre usuarios</h2>
-          <p>Solo metadatos; no hay acceso al contenido de mensajes, audios ni fotos del chat.</p>
+          <p>
+            Cada interacción muestra quién escribió a quién y cuántos mensajes envió cada
+            participante. Solo metadatos: no hay acceso al contenido de mensajes, audios ni fotos.
+          </p>
         </div>
         <select
           aria-label="Filtrar conversaciones"
@@ -940,10 +963,9 @@ function ConversationList({ user, clearUser, openUser }) {
               <table>
                 <thead>
                   <tr>
-                    <th>Participantes</th>
+                    <th>Quién escribe a quién</th>
+                    <th>Total</th>
                     <th>Creada</th>
-                    <th>Mensajes</th>
-                    <th>Ambos escriben</th>
                     <th>Con apertura/lectura</th>
                     <th>Último mensaje</th>
                     <th>Invitaciones / citas aceptadas</th>
@@ -953,17 +975,38 @@ function ConversationList({ user, clearUser, openUser }) {
                   {d.conversations.map((c) => (
                     <tr key={c.id}>
                       <td>
-                        <button className="link" onClick={() => openUser(c.user_a)}>
-                          {c.name_a}
-                        </button>
-                        <br />
-                        <button className="link" onClick={() => openUser(c.user_b)}>
-                          {c.name_b}
-                        </button>
+                        <div className="exchange">
+                          <div className="exchange-row">
+                            <span>
+                              <button className="link" onClick={() => openUser(c.user_a)}>
+                                {c.name_a}
+                              </button>{' '}
+                              <span className="exchange-arrow">→</span>{' '}
+                              <button className="link" onClick={() => openUser(c.user_b)}>
+                                {c.name_b}
+                              </button>
+                            </span>
+                            <strong>{c.messages_a}</strong>
+                          </div>
+                          <div className="exchange-row">
+                            <span>
+                              <button className="link" onClick={() => openUser(c.user_b)}>
+                                {c.name_b}
+                              </button>{' '}
+                              <span className="exchange-arrow">→</span>{' '}
+                              <button className="link" onClick={() => openUser(c.user_a)}>
+                                {c.name_a}
+                              </button>
+                            </span>
+                            <strong>{c.messages_b}</strong>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <strong>{c.message_count}</strong>
+                        <small>{c.senders === 2 ? 'Ambos escriben' : 'Una sola persona'}</small>
                       </td>
                       <td>{date(c.created_at)}</td>
-                      <td>{c.message_count}</td>
-                      <td>{c.senders === 2 ? 'Sí' : 'No'}</td>
                       <td>{c.opened_by}/2 participantes</td>
                       <td>{date(c.last_message_at)}</td>
                       <td>
@@ -1113,6 +1156,9 @@ function Dashboard() {
     [user, setUser] = useState(null),
     [conversationUser, setConversationUser] = useState('');
   const [notice, setNotice] = useState('');
+  const [theme, setTheme] = useState(() => applyAdminTheme());
+  const toggleTheme = () => setTheme(setAdminTheme(theme === 'dark' ? 'light' : 'dark'));
+  useEffect(() => watchSystemTheme(setTheme), []);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, user]);
@@ -1169,7 +1215,7 @@ function Dashboard() {
     return (
       <>
         <ErrorNotice message={error} />
-        <Login onLogin={accept} />
+        <Login onLogin={accept} theme={theme} onToggleTheme={toggleTheme} />
       </>
     );
   return (
@@ -1209,7 +1255,10 @@ function Dashboard() {
             <Activity size={16} />
             Consola privada de operaciones
           </span>
-          <small>Acceso auditado · datos confidenciales</small>
+          <div className="topbar-meta">
+            <small>Acceso auditado · datos confidenciales</small>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+          </div>
         </header>
         <ErrorNotice message={error} />
         {notice && (
@@ -1272,6 +1321,7 @@ class Boundary extends React.Component {
     );
   }
 }
+applyAdminTheme();
 createRoot(document.getElementById('root')).render(
   <Boundary>
     <Dashboard />

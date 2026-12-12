@@ -30,6 +30,8 @@ llevar al servidor para provisionar acceso sin instalar `node_modules`.
 
 ## Funciones
 
+- Tema claro y oscuro con la paleta de OnlyFachos; sigue el tema del sistema
+  hasta que el operador elige uno, que se recuerda en ese navegador.
 - Usuarios reales registrados, registros por periodo y fechas UTC.
 - Activos únicos hoy/7 días/30 días, separados del estado «cuenta habilitada».
 - Presencia de primer plano, personas y sesiones, plataforma y sección general.
@@ -43,7 +45,9 @@ llevar al servidor para provisionar acceso sin instalar `node_modules`.
   de interacciones. Datos originales del registro y conexión para **nuevas altas**.
 - Conversaciones existentes, participantes, creación, número de mensajes,
   intercambio bilateral, comprobantes de lectura, invitaciones y propuestas
-  aceptadas. Nunca expone texto, audios, fotos del chat ni secretos.
+  aceptadas. Cada interacción indica la dirección `A → B` y `B → A` con la
+  cantidad enviada por cada participante. Nunca expone texto, audios, fotos del
+  chat ni secretos.
 - Borrado de cuentas sospechosas: motivo obligatorio, ID escrito, contraseña
   administrativa y confirmación final. Es irreversible en la base activa.
   Las cuentas del equipo con rol `admin`/`moderator` están protegidas.
