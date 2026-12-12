@@ -8,24 +8,36 @@ function run(args) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 run([resolve('node_modules/vite/bin/vite.js'), 'build']);
+run([resolve('node_modules/vite/bin/vite.js'), 'build', '--config', 'vite.admin.config.mjs']);
 run([resolve('scripts/server-build.mjs')]);
 await mkdir(output, { recursive: true });
-for (const item of ['server', 'server-build', 'dist', 'app.cjs', 'LICENSE'])
+for (const item of ['server', 'server-build', 'dist', 'admin-dist', 'app.cjs', 'LICENSE'])
   await cp(resolve(item), resolve(output, item), { recursive: true });
 await mkdir(resolve(output, 'scripts'), { recursive: true });
-await cp(resolve('scripts/moderation.mjs'), resolve(output, 'scripts/moderation.mjs'));
+for (const item of ['moderation.mjs', 'admin.mjs'])
+  await cp(resolve('scripts', item), resolve(output, 'scripts', item));
 // Include the separate private service as source, never the local venv, photos or secrets.
 await mkdir(resolve(output, 'services/photo-moderation'), { recursive: true });
 for (const item of [
-  'server.py', 'policy.py', 'requirements.txt', 'Dockerfile', 'compose.yaml', '.dockerignore',
-  'Install-Windows.ps1', 'windows-run.ps1',
+  'server.py',
+  'policy.py',
+  'requirements.txt',
+  'Dockerfile',
+  'compose.yaml',
+  '.dockerignore',
+  'Install-Windows.ps1',
+  'windows-run.ps1',
 ])
   await cp(
     resolve('services/photo-moderation', item),
     resolve(output, 'services/photo-moderation', item),
   );
 await mkdir(resolve(output, 'docs'), { recursive: true });
-for (const item of ['REGISTRO-SIMPLIFICADO.md', 'SEGURIDAD-REGISTRO-FOTOS.md'])
+for (const item of [
+  'REGISTRO-SIMPLIFICADO.md',
+  'SEGURIDAD-REGISTRO-FOTOS.md',
+  'ADMINISTRACION-WEB.md',
+])
   await cp(resolve('docs', item), resolve(output, 'docs', item));
 const original = JSON.parse(await readFile('package.json', 'utf8'));
 const runtime = {
@@ -34,7 +46,10 @@ const runtime = {
   private: true,
   type: 'module',
   engines: original.engines,
-  scripts: { start: 'node --env-file-if-exists=.env server/index.mjs' },
+  scripts: {
+    start: 'node --env-file-if-exists=.env server/index.mjs',
+    admin: 'node server-build/onlyfachos-admin.cjs',
+  },
   dependencies: {},
 };
 for (const key of [
@@ -56,6 +71,8 @@ DATABASE_PATH=/home/jyscqqde/rigthnder-data/rigthnder.sqlite
 PUBLIC_URL=https://onlyfachos.webrom.cc
 ALLOWED_ORIGINS=https://onlyfachos.webrom.cc,https://rigthnder.webrom.lat,https://localhost,capacitor://localhost
 TRUST_PROXY=1
+# Mantener false salvo que el origen solo reciba tráfico Cloudflare y elimine cabeceras falsas.
+REGISTRATION_TRUST_CLOUDFLARE_COUNTRY=false
 REGISTRATION_PROTECTION_ENABLED=true
 TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
@@ -76,13 +93,16 @@ GOOGLE_CLIENT_SECRET=
 GOOGLE_REDIRECT_URI=https://onlyfachos.webrom.cc/api/auth/google/callback
 CANONICAL_HOST=onlyfachos.webrom.cc
 LEGACY_HOST=rigthnder.webrom.lat
+# Solo al crear/restablecer el administrador web: archivo privado fuera del proyecto.
+ADMIN_CREDENTIALS_FILE=
 `,
 );
 await writeFile(
   resolve(output, 'DEPLOYMENT.txt'),
   `OnlyFachos ${runtime.version} · Namecheap/cPanel\n\n` +
     `This archive contains application files only. It deliberately does not include the live .env or SQLite database.\n` +
-    `For an upgrade, back up the current app and database, replace server/, server-build/, dist/, app.cjs, package.json and scripts/moderation.mjs, preserve .env and the database, run npm install, then restart the existing Passenger app.\n` +
+    `For an upgrade, back up the current app and database, replace server/, server-build/, dist/, admin-dist/, app.cjs, package.json and scripts/, preserve .env and the database, run npm install, then restart the existing Passenger app.\n` +
+    `The web administration console is served at /admin from admin-dist/; it is separate from the native app. Provision its account with scripts/admin.mjs or server-build/onlyfachos-admin.cjs. Never place its credentials inside this application directory.\n` +
     `Do not upload .env.example over the live .env. It is only a reference for a fresh installation.\n` +
     `Before exposing registration, configure Turnstile keys/allowed hostnames. PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true allows signup during private-detector outages, without recording an image approval. Explicit rejected/review verdicts, malformed answers and upload limits still block. Profile/chat image uploads fail closed. Service sources and docs/SEGURIDAD-REGISTRO-FOTOS.md are included; copying them does not start the private service. Never copy the moderation token or Turnstile secret to the client bundle.\n`,
 );

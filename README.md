@@ -43,6 +43,17 @@ Apple, GIFs y PRO no están habilitados; no hay cobros ni suscripciones. Google 
 
 El MVP ya incluye un panel privado de moderación en `/moderation`, con estados de denuncia, suspensión/bloqueo y auditoría de decisiones. Todavía requiere límites de abuso a escala, contacto y políticas definitivas del operador, respaldos y pruebas de dispositivos para un lanzamiento abierto. La edad es declarada y los mensajes no tienen cifrado de extremo a extremo. [Operación](docs/OPERACION.md).
 
+### Administración web
+
+Panel independiente en `/admin`: estadísticas de registros y actividad, presencia en
+primer plano, fichas de usuarios, metadatos de conversaciones y borrado auditado de
+cuentas sospechosas. Acceso con usuario y contraseña exclusivos, sin acceso desde
+la app ni cuentas administrativas predeterminadas. Se compila aparte con
+`npm run build:admin`; `admin-dist/` no se incluye en Android/iOS. La IP y los datos
+originales del registro solo se recogen para nuevas altas, durante 90 días.
+[Provisionar acceso y desplegar](docs/ADMINISTRACION-WEB.md). Publicado en
+https://onlyfachos.webrom.cc/admin con una cuenta administrativa independiente.
+
 ## Configuración y colaboración
 
 - Copia `.env.example` a `.env`. Secretos solo en el servidor; las variables `VITE_*` son públicas.

@@ -55,6 +55,7 @@ import ProfileCompletionNotice from './ProfileCompletionNotice';
 import { localizeFormValidation } from './form-validation.mjs';
 import { pendingGoogleRequest } from './google-pending.mjs';
 import { isPasswordRecoveryPath, isEmailVerificationPath } from './app-routes.mjs';
+import { useAppPresence } from './useAppPresence';
 export function Wordmark() {
   return (
     <span className="wordmark">
@@ -540,6 +541,7 @@ export default function App({ demoOnly = false }) {
     [settingsOpen, setSettingsOpen] = useState(false),
     [service, setService] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  useAppPresence(user, profileView || settingsOpen ? 'profile' : tab);
   useEffect(() => setDeleteConfirmation(''), [modal]);
   useEffect(() => {
     window.dispatchEvent(

@@ -1,3 +1,9 @@
+# Panel administrativo web · 12 de diciembre de 2026
+
+Publicado en **https://onlyfachos.webrom.cc/admin** dentro de la aplicación existente de Namecheap/Passenger. Es una web separada de la app, con inicio de sesión y cuenta administrativa propios: los usuarios normales y los moderadores no obtienen acceso por sus roles de la aplicación. Incluye estadísticas de registros, actividad en primer plano, usuarios, metadatos de conversaciones, auditoría y eliminación confirmada de cuentas sospechosas. No expone el contenido de mensajes ni secretos.
+
+Respaldo `admin-2026-12-12T22-52-47-507Z`; migración ensayada, **35 tablas y 49 cuentas reales preservadas**, integridad y claves foráneas correctas, `.env` y archivo SQLite sin cambios. `/admin` HTTP 200; inicio de sesión y sesión administrativa verificados en producción. La contraseña permanece en un archivo privado fuera de la aplicación. La app Android instalada aún no envía la señal de presencia; se requiere una nueva compilación móvil. [Detalles](ADMINISTRACION-WEB.md).
+
 # Icono oficial Android · 10021 en revisión · 2 de diciembre de 2026
 
 **Android 10021 / `1.0.0-beta.1.16`** incorpora la F oficial instalada, corrigiendo la capa adaptativa de ejemplo de Capacitor; incluye variantes circular y temática. **Envío 17, 23:03 de Chile, En revisión**, lanzamiento completo al 100% del canal abierto existente. Google reinició la revisión y el envío 16 (10020) figura cancelado y sustituido; no se afirma aprobación ni disponibilidad. La última publicación confirmada sigue siendo 10019.

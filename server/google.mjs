@@ -4,6 +4,7 @@ const scryptAsync = promisify(scrypt);
 import { z } from 'zod';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
 import { clearAffiliateInvitation, recordAffiliateRegistration } from './affiliates.mjs';
+import { recordRegistrationMetadata } from './registration-metadata.mjs';
 import {
   optionalGender,
   optionalCity,
@@ -31,6 +32,7 @@ export function mountGoogleAuth(
     communitySchema,
     registration,
     photos,
+    registrationMetadata,
     fetch: fetchImpl = fetch,
   },
 ) {
@@ -406,6 +408,7 @@ export function mountGoogleAuth(
       );
       registration.recordAccount(req, identity.email);
       recordAffiliateRegistration(db, req, id);
+      recordRegistrationMetadata(db, req, id, 'google', registrationMetadata);
       db.prepare('DELETE FROM oauth_pending WHERE ticket_hash=?').run(hash(ticket));
       db.exec('COMMIT');
     } catch (error) {

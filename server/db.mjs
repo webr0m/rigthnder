@@ -358,6 +358,50 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
   if (verificationGateAdded)
     db.exec(`UPDATE users SET email_verification_required=1
       WHERE EXISTS (SELECT 1 FROM email_verifications v WHERE v.user_id=users.id)`);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS admin_accounts (
+      id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+      disabled INTEGER NOT NULL DEFAULT 0 CHECK(disabled IN (0,1)), created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash TEXT PRIMARY KEY, admin_id TEXT NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL, last_used_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS admin_sessions_expiry ON admin_sessions(expires_at);
+    CREATE TABLE IF NOT EXISTS admin_login_attempts (
+      key_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS admin_audit (
+      id TEXT PRIMARY KEY, admin_id TEXT REFERENCES admin_accounts(id) ON DELETE SET NULL,
+      action TEXT NOT NULL, target_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      created_at INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS admin_audit_created ON admin_audit(created_at);
+    CREATE TABLE IF NOT EXISTS app_presence (
+      session_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      heartbeat_at INTEGER NOT NULL, visible INTEGER NOT NULL CHECK(visible IN (0,1)),
+      platform TEXT NOT NULL, screen TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS app_presence_time ON app_presence(visible,heartbeat_at);
+    CREATE TABLE IF NOT EXISTS app_activity_daily (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL,
+      first_at INTEGER NOT NULL, last_at INTEGER NOT NULL,
+      PRIMARY KEY(user_id,day)
+    );
+    CREATE INDEX IF NOT EXISTS app_activity_day ON app_activity_daily(day,user_id);
+    CREATE TABLE IF NOT EXISTS registration_metadata (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      captured_at INTEGER NOT NULL, ip TEXT NOT NULL, user_agent TEXT NOT NULL,
+      country TEXT, country_source TEXT NOT NULL, method TEXT NOT NULL,
+      profile_json TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS registration_metadata_time ON registration_metadata(captured_at);
+    CREATE INDEX IF NOT EXISTS registration_metadata_ip_time ON registration_metadata(ip,captured_at);
+    CREATE INDEX IF NOT EXISTS users_admin_created ON users(demo,seed,created_at);
+    CREATE INDEX IF NOT EXISTS messages_sender ON messages(sender_id,created_at);
+    CREATE INDEX IF NOT EXISTS matches_user_b ON matches(user_b,created_at);
+  `);
   const insert = db.prepare(`INSERT OR IGNORE INTO users
     (id,name,birthdate,gender,city,occupation,photo,bio,values_json,interests_json,prompt,answer,intention,looking_for,demo,seed,consent_at,created_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?)`);

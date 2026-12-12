@@ -27,6 +27,11 @@ import { isPageRoute } from './routes.mjs';
 import manifest from '../package.json' with { type: 'json' };
 import { createPushService, mountPush } from './push.mjs';
 import { mountModeration } from './moderation.mjs';
+import { mountAdministration } from './administration.mjs';
+import { mountActivity } from './activity.mjs';
+import { recordRegistrationMetadata } from './registration-metadata.mjs';
+import { eraseAccount } from './account-deletion.mjs';
+import { prunePrivateTelemetry } from './privacy-retention.mjs';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
 import { appOnlyApi, iosPageOnly } from './web-access.mjs';
 import { mountAdvertica } from './advertica.mjs';
@@ -94,6 +99,7 @@ const profileSchema = z.object({
 
 export function createApp(db, options = {}) {
   const app = express();
+  prunePrivateTelemetry(db);
   const push = createPushService(db, options.push);
   app.locals.push = push;
   const production = options.production ?? process.env.NODE_ENV === 'production';
@@ -106,7 +112,7 @@ export function createApp(db, options = {}) {
     (
       options.origins ||
       process.env.ALLOWED_ORIGINS ||
-      'http://localhost:3000,http://localhost:5173,https://localhost,capacitor://localhost'
+      'http://localhost:3000,http://localhost:5173,http://localhost:5174,https://localhost,capacitor://localhost'
     )
       .split(',')
       .map((s) => s.trim()),
@@ -332,6 +338,7 @@ export function createApp(db, options = {}) {
     communitySchema,
     registration,
     photos,
+    registrationMetadata: options.registrationMetadata,
     fetch: options.fetch,
   });
   const recoveryMailer =
@@ -494,6 +501,7 @@ export function createApp(db, options = {}) {
       );
       registration.recordAccount(req, data.email);
       recordAffiliateRegistration(db, req, id);
+      recordRegistrationMetadata(db, req, id, 'email', options.registrationMetadata);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
@@ -872,6 +880,11 @@ export function createApp(db, options = {}) {
         birthdate: req.user.birthdate,
         consentAt: req.user.consent_at,
       },
+      registration: db.prepare(`SELECT captured_at,ip,user_agent,country,country_source,method,profile_json
+        FROM registration_metadata WHERE user_id=? AND captured_at>?`)
+        .get(req.user.id, Date.now() - 90 * 86400_000) || null,
+      activity: db.prepare('SELECT day,first_at,last_at FROM app_activity_daily WHERE user_id=?')
+        .all(req.user.id),
       swipes: db
         .prepare('SELECT target_id,action,created_at FROM swipes WHERE user_id=?')
         .all(req.user.id),
@@ -909,14 +922,7 @@ export function createApp(db, options = {}) {
   app.delete('/api/me', auth, (req, res) => {
     db.exec('BEGIN IMMEDIATE');
     try {
-      db.prepare(
-        `UPDATE moderation_audit SET
-        actor_user_id=CASE WHEN actor_user_id=? THEN '' ELSE actor_user_id END,
-        target_user_id=CASE WHEN target_user_id=? THEN '' ELSE target_user_id END,
-        report_id='',reason='Cuenta eliminada.',metadata_json='{}'
-        WHERE actor_user_id=? OR target_user_id=?`,
-      ).run(req.user.id, req.user.id, req.user.id, req.user.id);
-      db.prepare('DELETE FROM users WHERE id=?').run(req.user.id);
+      eraseAccount(db, req.user.id);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
@@ -946,7 +952,25 @@ export function createApp(db, options = {}) {
   mountReferences(app, db, { auth, parse, accessibleTarget, accessibleMatch });
   mountPush(app, db, { auth, parse, push });
   mountModeration(app, db, { auth, origins, parse });
+  mountActivity(app, db, { auth, parse });
+  mountAdministration(app, db, { production, origins, parse });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
+  // Separate web-only build: never copied into Capacitor's dist directory.
+  const adminDist = resolve(options.adminDistDirectory || 'admin-dist');
+  app.use('/admin', (_req, res, next) => {
+    res.set({
+      'Cache-Control': 'no-store', 'Cloudflare-CDN-Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    });
+    next();
+  });
+  app.get(['/admin', '/admin/'], (_req, res) => {
+    if (!existsSync(resolve(adminDist, 'index.html')))
+      return res.status(503).type('text').send('Panel web no compilado. Ejecuta npm run build:admin.');
+    res.sendFile(resolve(adminDist, 'index.html'));
+  });
+  app.use('/admin', express.static(adminDist, { index: false, maxAge: 0 }));
+  app.use('/admin', (_req, res) => res.status(404).type('text').send('Página no encontrada.'));
   const dist = resolve(options.distDirectory || 'dist');
   app.get(['/app', '/demo'], (_req, res) =>
     res.set('Cache-Control', 'no-store').redirect(302, '/#afiliados'),

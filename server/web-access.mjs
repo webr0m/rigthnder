@@ -42,7 +42,13 @@ export function appOnlyApi(req, res, next) {
       .status(403)
       .json({ error: 'Esta versión está disponible para iPhone y iPad.', code: 'IOS_REQUIRED' });
   }
-  if (!isWebRequest(req) || publicPaths.has(req.path) || req.path.startsWith('/moderation/'))
+  // Native clients do not send a browser Origin. The admin console is web-only.
+  if (!isWebRequest(req)) {
+    if (req.path.startsWith('/admin/'))
+      return res.status(403).json({ error: 'Usa la app de OnlyFachos para acceder.', code: 'APP_REQUIRED' });
+    return next();
+  }
+  if (publicPaths.has(req.path) || req.path.startsWith('/moderation/') || req.path.startsWith('/admin/'))
     return next();
   // Google opens in the system browser, bound to a one-use native challenge/state.
   if (

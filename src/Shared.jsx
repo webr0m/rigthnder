@@ -270,6 +270,16 @@ function Legal({ type }) {
         <h3>{t('Seguridad de las fotos y del registro')}</h3>
         <p>
           {t(
+            'Para prevenir abusos, conservamos hasta 90 días la IP observada al registrarte, el navegador declarado, el método de registro y una copia de los datos del perfil aportados en ese momento, sin contraseñas ni tokens. Cuando un proxy de confianza lo facilita, se guarda el país aproximado de la red; no recogemos GPS ni una ubicación exacta. Solo los administradores autorizados pueden revisar estos datos y eliminar cuentas sospechosas; las consultas y eliminaciones quedan auditadas hasta 180 días.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Medimos internamente el uso de la app en primer plano mediante señales periódicas de sesión, plataforma y sección general, sin contenido de mensajes ni identificadores de conversaciones. Una señal deja de indicar presencia tras 90 segundos; los días de actividad por cuenta se conservan hasta 90 días. No enviamos esta medición a proveedores de analítica externos y se elimina al borrar la cuenta.',
+          )}
+        </p>
+        <p>
+          {t(
             'Las fotos nuevas del perfil y las imágenes del chat se comprueban con un detector privado de desnudez explícita. No se envían a proveedores de análisis externos ni se usan para reconocer tu identidad o estimar tu edad. La comprobación puede equivocarse; puedes elegir otra foto o contactar con soporte.',
           )}
         </p>
