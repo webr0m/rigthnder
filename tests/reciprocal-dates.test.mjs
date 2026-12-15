@@ -57,6 +57,7 @@ for (const initiator of ['mujer', 'hombre']) {
     const opened = await req('/conversations', a.token, { targetId: b.user.id });
     assert.equal(opened.status, 201);
     const path = '/conversations/' + opened.data.id;
+    assert.equal((await req(path + '/request', b.token, { accept: true })).status, 200);
     // There is no gender role or conversation-age requirement for taking the first step.
     for (const person of [a, b])
       assert.equal((await req(path + '/signal', person.token, { plan: 'Un café' })).status, 201);

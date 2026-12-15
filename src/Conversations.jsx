@@ -323,6 +323,10 @@ export default function Conversations({
     [chatSearch, setChatSearch] = useState('');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const request = detail?.request;
+  const chatAccepted = !!detail && (!request || request.status === 'accepted');
+  const canSendText = !!detail && (request?.canSendText ?? true);
+  const canSendMedia = chatAccepted && (request?.canSendMedia ?? true);
   const layout = useRef(null);
   useLayoutEffect(() => {
     if (!layout.current) return;
@@ -419,6 +423,10 @@ export default function Conversations({
     };
   }, [active]);
   useEffect(() => {
+    if (detail?.request?.status === 'pending' && detail.request.direction === 'incoming') {
+      end.current?.parentElement?.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [detail?.messages.length, stickers]);
   useEffect(() => {
@@ -438,6 +446,7 @@ export default function Conversations({
   );
   async function send(kind = 'text', content = text) {
     if (!content.trim() || sending || !active) return;
+    if (kind === 'text' ? !canSendText : !canSendMedia) return;
     const id = active;
     setSending(true);
     try {
@@ -514,6 +523,7 @@ export default function Conversations({
     input.value = '';
   }
   async function record() {
+    if (!canSendMedia) return;
     if (recording || recorder.current?.state === 'recording') {
       recorder.current?.stop();
       return;
@@ -582,7 +592,7 @@ export default function Conversations({
   }
   const peer = detail?.profile || conversations.find((c) => c.id === active)?.profile;
   function startDate() {
-    if (!detail) return;
+    if (!chatAccepted) return;
     setDialog(dateEntryMode(detail));
   }
   const counts = chatFilterCounts(conversations);
@@ -614,7 +624,29 @@ export default function Conversations({
       setArchiving(false);
     }
   }
-  if (!conversations.length)
+  async function answerRequest(accept) {
+    if (sending || !request?.canRespond) return;
+    const id = active;
+    const started = generation.current;
+    setSending(true);
+    try {
+      await api('/conversations/' + id + '/request', { method: 'POST', body: { accept } });
+      if (id === activeRef.current && started === generation.current) {
+        await load(id);
+        notify(
+          accept
+            ? 'Solicitud aceptada. Ya pueden conversar.'
+            : 'Solicitud cerrada. No podrá reenviarse.',
+        );
+      }
+      await refresh();
+    } catch (e) {
+      notify(e.message, true);
+    } finally {
+      setSending(false);
+    }
+  }
+  if (!conversations.length && !active)
     return (
       <div className="empty-state chat-empty">
         <MessageCircle size={36} />
@@ -650,6 +682,7 @@ export default function Conversations({
           <div className="segmented">
             {[
               ['all', 'Todos'],
+              ['requests', 'Solicitudes'],
               ['unread', 'Sin leer'],
               ['dates', 'Citas'],
               ['archived', 'Archivados'],
@@ -700,7 +733,19 @@ export default function Conversations({
                     {t(' DÍAS')}
                   </small>
                 ) : (
-                  <small>{t('Conversación abierta')}</small>
+                  <small>
+                    {t(
+                      c.request?.status === 'pending'
+                        ? c.request.direction === 'incoming'
+                          ? 'Solicitud recibida'
+                          : c.request.introductionSent
+                            ? 'Solicitud enviada'
+                            : 'Presentación por enviar'
+                        : c.request?.status === 'declined'
+                          ? 'Solicitud cerrada'
+                          : 'Conversación abierta',
+                    )}
+                  </small>
                 )}
               </span>
               <span className="chat-person-meta" id={'meta-' + c.id}>
@@ -729,9 +774,11 @@ export default function Conversations({
                     ? 'Estás al día. No tienes chats sin leer.'
                     : listMode === 'dates'
                       ? 'Tus citas confirmadas aparecerán aquí.'
-                      : listMode === 'archived'
-                        ? 'No tienes chats archivados.'
-                        : 'Tus conversaciones aparecerán aquí.',
+                      : listMode === 'requests'
+                        ? 'No tienes solicitudes pendientes.'
+                        : listMode === 'archived'
+                          ? 'No tienes chats archivados.'
+                          : 'Tus conversaciones aparecerán aquí.',
               )}
             </p>
             <button
@@ -783,27 +830,29 @@ export default function Conversations({
                 <MoreHorizontal size={22} />
               </button>
             </header>
-            <section className="chat-date-actions" aria-label={t('Citas recíprocas')}>
-              <p>
-                {t(
-                  'Tú también puedes dar el primer paso. La cita se confirma cuando ambos aceptan.',
-                )}
-              </p>
-              <div>
-                <Button disabled={!detail} onClick={startDate}>
-                  <Coffee size={17} />
-                  {t('Invitar a salir')}
-                </Button>
-                <Button
-                  className="secondary"
-                  disabled={!detail}
-                  onClick={() => setDialog('signal')}
-                >
-                  <Zap size={17} />
-                  {t('Dar luz verde')}
-                </Button>
-              </div>
-            </section>
+            {chatAccepted && (
+              <section className="chat-date-actions" aria-label={t('Citas recíprocas')}>
+                <p>
+                  {t(
+                    'Tú también puedes dar el primer paso. La cita se confirma cuando ambos aceptan.',
+                  )}
+                </p>
+                <div>
+                  <Button disabled={!detail} onClick={startDate}>
+                    <Coffee size={17} />
+                    {t('Invitar a salir')}
+                  </Button>
+                  <Button
+                    className="secondary"
+                    disabled={!detail}
+                    onClick={() => setDialog('signal')}
+                  >
+                    <Zap size={17} />
+                    {t('Dar luz verde')}
+                  </Button>
+                </div>
+              </section>
+            )}
             {!!detail?.common.length && (
               <div className="chat-common">
                 <strong>{t('EN COMÚN')}</strong>
@@ -840,6 +889,59 @@ export default function Conversations({
               ) : (
                 detail && (
                   <>
+                    {request && request.status !== 'accepted' && (
+                      <section className="chat-request" aria-label={t('Solicitud de conversación')}>
+                        <h3>
+                          {t(
+                            request.status === 'declined'
+                              ? 'Solicitud cerrada'
+                              : request.direction === 'incoming'
+                                ? '¿Quieres conversar?'
+                                : 'Tu primer mensaje',
+                          )}
+                        </h3>
+                        <p>
+                          {t(
+                            request.status === 'declined'
+                              ? 'Esta solicitud no se aceptó. No se pueden enviar más mensajes.'
+                              : request.direction === 'incoming'
+                                ? 'Aceptar abre el chat y permite fotos, audio e invitaciones. Puedes rechazar, denunciar o bloquear.'
+                                : request.introductionSent
+                                  ? 'Presentación enviada. Espera la aceptación antes de enviar más mensajes.'
+                                  : 'Envía una sola presentación de texto. Los archivos y las citas se habilitan cuando la otra persona acepte.',
+                          )}
+                        </p>
+                        {request.canRespond && (
+                          <div className="beta-actions">
+                            <Button disabled={sending} onClick={() => answerRequest(true)}>
+                              {t('Aceptar conversación')}
+                            </Button>
+                            <Button
+                              className="secondary"
+                              disabled={sending}
+                              onClick={() => answerRequest(false)}
+                            >
+                              {t('Rechazar solicitud')}
+                            </Button>
+                          </div>
+                        )}
+                        {request.canRespond && (
+                          <p className="hint">
+                            {t(
+                              'Si rechazas, la solicitud no podrá reenviarse. Rechazar no equivale a denunciar o bloquear.',
+                            )}
+                          </p>
+                        )}
+                        {request.status === 'pending' && request.direction === 'outgoing' && (
+                          <p className="hint">
+                            {t('Puedes enviar hasta 10 nuevas solicitudes en 24 horas.')}
+                          </p>
+                        )}
+                        <button className="text-link" disabled={!peer} onClick={() => safety(peer)}>
+                          {t('Reportar o bloquear')}
+                        </button>
+                      </section>
+                    )}
                     <div className="conversation-note">
                       {user.demo
                         ? t('Perfiles ficticios · mensajes y respuestas simulados')
@@ -909,6 +1011,7 @@ export default function Conversations({
                                   aria-pressed={m.reactions.some(
                                     (v) => v.userId === user.id && v.reaction === r,
                                   )}
+                                  disabled={!chatAccepted}
                                   onClick={async () => {
                                     try {
                                       await run('/conversations/' + active + '/reactions', 'POST', {
@@ -1113,7 +1216,7 @@ export default function Conversations({
                 )
               )}
             </div>
-            {stickers && (
+            {stickers && canSendMedia && (
               <section className="sticker-tray" aria-label={t('Stickers')}>
                 <div>
                   <b>{t('Stickers')}</b>
@@ -1155,17 +1258,23 @@ export default function Conversations({
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={upload}
-                  disabled={sending}
+                  disabled={sending || !canSendMedia}
                 />
               </label>
               <input
                 value={text}
-                disabled={recording}
+                disabled={recording || sending || !canSendText}
                 onChange={(e) => setText(e.target.value)}
                 maxLength={1000}
                 aria-label={t('Escribe un mensaje')}
                 placeholder={
-                  recording ? t('Grabando · máximo 60 segundos…') : t('Escribe algo basado…')
+                  recording
+                    ? t('Grabando · máximo 60 segundos…')
+                    : !canSendText
+                      ? t('Espera la aceptación para conversar')
+                      : request?.status === 'pending'
+                        ? t('Escribe tu presentación…')
+                        : t('Escribe algo basado…')
                 }
               />
               <button
@@ -1173,12 +1282,12 @@ export default function Conversations({
                 className={stickers ? 'active' : ''}
                 aria-label={t('Abrir stickers')}
                 onClick={() => setStickers(!stickers)}
-                disabled={!detail}
+                disabled={sending || !canSendMedia}
               >
                 <Smile size={21} />
               </button>
               {text.trim() ? (
-                <button aria-label={t('Enviar mensaje')} disabled={sending || !detail}>
+                <button aria-label={t('Enviar mensaje')} disabled={sending || !canSendText}>
                   {sending ? <LoaderCircle className="spin" size={19} /> : <Send size={20} />}
                 </button>
               ) : (
@@ -1186,7 +1295,7 @@ export default function Conversations({
                   type="button"
                   aria-label={recording ? t('Detener y enviar audio') : t('Grabar mensaje de voz')}
                   className={recording ? 'recording' : ''}
-                  disabled={sending || !detail}
+                  disabled={sending || !canSendMedia}
                   onClick={record}
                 >
                   {recording ? <Square size={18} /> : <Mic size={20} />}
@@ -1232,7 +1341,7 @@ export default function Conversations({
               {t('Ver su perfil')}
             </button>
             <button
-              disabled={!detail || archiving}
+              disabled={!chatAccepted || archiving}
               onClick={() => {
                 setOptionsOpen(false);
                 startDate();
@@ -1242,7 +1351,7 @@ export default function Conversations({
               {t('Invitar a salir')}
             </button>
             <button
-              disabled={!detail || archiving}
+              disabled={!chatAccepted || archiving}
               onClick={() => {
                 setOptionsOpen(false);
                 setDialog('signal');
@@ -1251,7 +1360,10 @@ export default function Conversations({
               <Zap size={19} />
               {t('Dar luz verde')}
             </button>
-            <button disabled={!detail || archiving} onClick={archiveChat}>
+            <button
+              disabled={!detail || archiving || request?.status === 'declined'}
+              onClick={archiveChat}
+            >
               {archiving ? (
                 <LoaderCircle className="spin" size={19} />
               ) : detail?.archived ? (

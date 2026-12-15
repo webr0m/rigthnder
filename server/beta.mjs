@@ -11,7 +11,7 @@ export function proposalsFor(db, conversationId) {
     )
     .all(conversationId);
 }
-export function mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMatch, push }) {
+export function mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMatch, push, requests }) {
   const get = (id) => db.prepare('SELECT * FROM users WHERE id=?').get(id);
   const dateMessage = (conversationId, senderId, text) =>
     db
@@ -82,9 +82,13 @@ export function mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMa
     res.json(
       db
         .prepare(
-          `SELECT u.id,u.name,u.photo FROM blocks b JOIN users u ON u.id=b.target_id WHERE b.user_id=?`,
+          `SELECT u.* FROM blocks b JOIN users u ON u.id=b.target_id WHERE b.user_id=?`,
         )
-        .all(req.user.id),
+        .all(req.user.id)
+        .map((user) => {
+          const profile = publicProfile(user);
+          return { id: profile.id, name: profile.name, photo: profile.photo };
+        }),
     ),
   );
   app.delete('/api/me/blocked/:id', auth, (req, res) => {
@@ -132,6 +136,7 @@ export function mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMa
   });
   app.post('/api/conversations/:id/proposals', auth, (req, res) => {
     const match = accessibleMatch(req, req.params.id);
+    requests.assertAccepted(match);
     const p = parse(
       z.object({
         day: z.string().datetime({ offset: true }),
@@ -188,6 +193,7 @@ export function mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMa
     const row = db.prepare('SELECT * FROM date_proposals WHERE id=?').get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Propuesta no disponible.' });
     const match = accessibleMatch(req, row.conversation_id);
+    requests.assertAccepted(match);
     const p = parse(z.object({ accept: z.boolean(), demo: z.boolean().default(false) }), req.body);
     if (p.demo ? !req.user.demo || row.sender_id !== req.user.id : row.sender_id === req.user.id)
       return res
@@ -240,7 +246,7 @@ export function mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMa
   app.delete('/api/proposals/:id', auth, (req, res) => {
     const row = db.prepare('SELECT * FROM date_proposals WHERE id=?').get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Propuesta no disponible.' });
-    accessibleMatch(req, row.conversation_id);
+    requests.assertAccepted(accessibleMatch(req, row.conversation_id));
     if (row.sender_id !== req.user.id || row.status !== 'pending')
       return res.status(403).json({ error: 'Solo puedes retirar tu propuesta pendiente.' });
     db.exec('BEGIN');

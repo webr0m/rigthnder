@@ -25,6 +25,7 @@ import { Capacitor } from '@capacitor/core';
 import { Button, Modal, Photo, locationLabel } from './Shared';
 import { communityCardContent } from './community-card.mjs';
 import { profileCompletion } from './profile-completion.mjs';
+import PhotoReviewNotice from './PhotoReviewNotice.jsx';
 import ProfileExtras from './ProfileExtras';
 import { ProfileReferences, ManageReferences, ReferencesList } from './References';
 import { promptByCode } from '../server/profile-prompts.mjs';
@@ -258,6 +259,7 @@ export function BetaAccount({
           {t('Cómo me ven')}
         </Button>
       </div>
+      <PhotoReviewNotice user={user} onEdit={() => onEdit(1)} />
       <section className={'beta-panel completeness' + (next ? ' needs-completion' : '')}>
         <b>
           {t('Tu perfil está al ')}

@@ -1,10 +1,16 @@
 import { z } from 'zod';
 import { rateLimit } from 'express-rate-limit';
-import { mountAdminAuth, adminAudit, confirmAdminPassword } from './admin-auth.mjs';
+import {
+  mountAdminAuth, adminAudit, confirmAdminPassword, confirmAdminFactor,
+  clearAdminProof, assertAdminSessionCurrent,
+} from './admin-auth.mjs';
+import { canAdmin, requireAdminPermission } from './admin-permissions.mjs';
 import { administrativeProfile, registrationMetadata } from './registration-metadata.mjs';
 import { eraseAccount } from './account-deletion.mjs';
 import { PRESENCE_WINDOW } from './activity.mjs';
 import { prunePrivateTelemetry } from './privacy-retention.mjs';
+import { reportEvidence } from './report-evidence.mjs';
+import { mountPhotoReviewAdmin } from './photo-review-admin.mjs';
 
 const DAY = 86400_000;
 const real = 'u.demo=0 AND u.seed=0';
@@ -41,6 +47,27 @@ export function mountAdministration(app, db, config) {
   const { parse } = config;
   const requireAdmin = mountAdminAuth(app, db, config);
   app.use('/api/admin', requireAdmin);
+  const routes = [
+    ['GET', /^\/summary\/?$/, 'summary'],
+    ['GET', /^\/live\/?$/, 'live'],
+    ['GET', /^\/users(?:\/[^/]+)?\/?$/, 'users'],
+    ['GET', /^\/conversations\/?$/, 'conversations'],
+    ['GET', /^\/reports\/?$/, 'reports'],
+    ['POST', /^\/reports\/[^/]+\/evidence\/?$/, 'evidence'],
+    ['GET', /^\/audit\/?$/, 'audit'],
+    ['DELETE', /^\/users\/[^/]+\/?$/, 'deleteUsers'],
+    ['GET', /^\/photo-reviews\/?$/, 'photos'],
+    ['POST', /^\/photo-reviews\/service\/?$/, 'photos'],
+    ['POST', /^\/photo-reviews\/[^/]+\/(?:preview|decision)\/?$/, 'photos'],
+    ['POST', /^\/users\/[^/]+\/photo-review\/?$/, 'photos'],
+  ];
+  // Deny unlisted administrative routes by default, including direct API calls.
+  app.use('/api/admin', (req, res, next) => {
+    const method = req.method === 'HEAD' ? 'GET' : req.method;
+    const route = routes.find(([verb, path]) => verb === method && path.test(req.path));
+    if (!route) return res.status(404).json({ error: 'Ruta administrativa no encontrada.' });
+    return requireAdminPermission(route[2])(req, res, next);
+  });
   let cleanedAt = 0;
   app.use('/api/admin', (_req, _res, next) => {
     const now = Date.now();
@@ -50,6 +77,7 @@ export function mountAdministration(app, db, config) {
     }
     next();
   });
+  mountPhotoReviewAdmin(app, db, config);
   app.get('/api/admin/summary', (req, res) => {
     const { days } = parse(
       z.object({
@@ -335,7 +363,7 @@ export function mountAdministration(app, db, config) {
       moderationUntil: user.moderation_until,
       lastApiAt: user.last_seen || null,
       role: user.moderation_role,
-      canDelete: user.moderation_role === 'user',
+      canDelete: user.moderation_role === 'user' && canAdmin(req, 'deleteUsers'),
       counts,
       activity: db
         .prepare(
@@ -381,6 +409,57 @@ export function mountAdministration(app, db, config) {
       offset: input.offset,
     });
   });
+  app.get('/api/admin/reports', (req, res) => {
+    const input = parse(z.object({
+      ...pagination,
+      status: z.enum(['all', 'pending', 'reviewing', 'resolved', 'dismissed']).default('pending'),
+    }), req.query);
+    const where = `${realPair}${input.status === 'all' ? '' : ' AND r.status=?'}`;
+    const args = input.status === 'all' ? [] : [input.status];
+    const from = `FROM reports r JOIN users a ON a.id=r.user_id JOIN users b ON b.id=r.target_id
+      WHERE ${where}`;
+    const reports = db.prepare(`SELECT r.id,r.reason,r.details,r.status,r.created_at,
+      a.name AS reporter_name,b.name AS target_name,
+      EXISTS(SELECT 1 FROM report_evidence e WHERE e.report_id=r.id AND e.expires_at>?) AS has_evidence
+      ${from} ORDER BY r.created_at DESC,r.id DESC LIMIT ? OFFSET ?`)
+      .all(Date.now(), ...args, input.limit, input.offset);
+    adminAudit(db, req.admin.admin_id, 'reports_list');
+    res.json({
+      reports, total: scalar(db, `SELECT count(*) AS n ${from}`, ...args),
+      limit: input.limit, offset: input.offset,
+    });
+  });
+  // Explicit action, not embedded in lists/user records. Uses web-only admin
+  // authentication, same-origin/CSRF checks and an audit before disclosing text.
+  app.post('/api/admin/reports/:id/evidence', async (req, res) => {
+    const input = parse(z.object({
+      password: z.string().max(128).default(''),
+      code: z.string().trim().max(64).default(''),
+    }).strict(), req.body);
+    const report = db.prepare(`SELECT r.id,r.target_id FROM reports r
+      JOIN users a ON a.id=r.user_id JOIN users b ON b.id=r.target_id
+      WHERE r.id=? AND ${realPair}`).get(req.params.id);
+    if (!report) return res.status(404).json({ error: 'Denuncia no encontrada.' });
+    const admin = req.adminMfa.active(req.admin.admin_id)
+      ? await confirmAdminPassword(db, req, input.password) : null;
+    let evidence;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const currentHash = admin?.password_hash ||
+        db.prepare('SELECT password_hash FROM admin_accounts WHERE id=?').get(req.admin.admin_id)?.password_hash;
+      assertAdminSessionCurrent(db, req, currentHash || '');
+      if (admin) {
+        confirmAdminFactor(db, req, input.code);
+      }
+      // Re-read after reauthentication in case the report expired/was removed.
+      evidence = reportEvidence(db, report.id);
+      adminAudit(db, req.admin.admin_id, 'report_evidence_view', report.target_id,
+        `Denuncia ${report.id}; ${evidence?.messages.length ?? 0} mensajes conservados.`);
+      if (admin) clearAdminProof(db, req.admin.admin_id);
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    res.json({ evidence });
+  });
   app.get('/api/admin/audit', (req, res) => {
     const input = parse(z.object(pagination), req.query);
     const audit = db
@@ -413,13 +492,14 @@ export function mountAdministration(app, db, config) {
             confirmUserId: z.string().min(1).max(80),
             reason: z.string().trim().min(5).max(300),
             password: z.string().max(128),
+            code: z.string().trim().max(64).default(''),
           })
           .strict(),
         req.body,
       );
       if (input.confirmUserId !== req.params.id)
         return res.status(400).json({ error: 'El identificador de confirmación no coincide.' });
-      await confirmAdminPassword(db, req, input.password);
+      const admin = await confirmAdminPassword(db, req, input.password);
       const user = db
         .prepare(`SELECT id,moderation_role FROM users u WHERE ${real} AND id=?`)
         .get(req.params.id);
@@ -431,8 +511,15 @@ export function mountAdministration(app, db, config) {
         });
       db.exec('BEGIN IMMEDIATE');
       try {
+        assertAdminSessionCurrent(db, req, admin.password_hash);
+        const latest = db.prepare('SELECT moderation_role FROM users WHERE id=?').get(user.id);
+        if (!latest) throw Object.assign(Error('Usuario no encontrado.'), { status: 404 });
+        if (latest.moderation_role !== 'user')
+          throw Object.assign(Error('La cuenta pasó a estar protegida. No se eliminó.'), { status: 403 });
+        confirmAdminFactor(db, req, input.code);
         adminAudit(db, req.admin.admin_id, 'account_deleted', user.id, input.reason);
         eraseAccount(db, user.id);
+        clearAdminProof(db, req.admin.admin_id);
         db.exec('COMMIT');
       } catch (error) {
         db.exec('ROLLBACK');

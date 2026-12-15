@@ -1,4 +1,45 @@
 @import url('../src/tokens.css');
+.photo-review-image {
+  display: block;
+  max-height: 400px;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 16px 0;
+  border-radius: 10px;
+}
+.mfa-secret {
+  padding: 16px;
+  margin: 16px 0;
+  background: var(--admin-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.mfa-secret code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.mfa-secret ul {
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+.report-details,
+.evidence-messages p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.evidence-messages {
+  display: grid;
+  gap: 16px;
+  padding-left: 24px;
+}
+.evidence-messages li {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.evidence-messages code {
+  overflow-wrap: anywhere;
+}
 @font-face {
   font-family: Manrope;
   src: url('/fonts/manrope.woff2');

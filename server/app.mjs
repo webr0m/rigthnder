@@ -32,6 +32,10 @@ import { mountActivity } from './activity.mjs';
 import { recordRegistrationMetadata } from './registration-metadata.mjs';
 import { eraseAccount } from './account-deletion.mjs';
 import { prunePrivateTelemetry } from './privacy-retention.mjs';
+import { createMessageRateLimiter } from './message-rate.mjs';
+import { createConversationRequests } from './conversation-requests.mjs';
+import { createPhotoReview } from './photo-review.mjs';
+import { captureReportEvidence, ownReportedEvidence } from './report-evidence.mjs';
 import { assertAccountAccess, refreshSuspensions } from './account-access.mjs';
 import { appOnlyApi, iosPageOnly } from './web-access.mjs';
 import { mountAdvertica } from './advertica.mjs';
@@ -100,11 +104,15 @@ const profileSchema = z.object({
 export function createApp(db, options = {}) {
   const app = express();
   prunePrivateTelemetry(db);
+  const consumeMessageBudget = createMessageRateLimiter(db);
+  const requests = createConversationRequests(db);
   const push = createPushService(db, options.push);
   app.locals.push = push;
   const production = options.production ?? process.env.NODE_ENV === 'production';
   const registration = createRegistrationProtection(db, options.registrationProtection, production);
   const photos = createPhotoModeration(db, options.photoModeration, production);
+  const photoReview = createPhotoReview(db, photos, options.photoReview);
+  app.locals.photoReview = photoReview;
   const demoEnabled =
     options.demoEnabled ??
     (process.env.DEMO_ENABLED ? process.env.DEMO_ENABLED === 'true' : !production);
@@ -316,11 +324,24 @@ export function createApp(db, options = {}) {
     }
     return match;
   }
-  function makeMatch(a, b) {
+  function makeMatch(a, b, requestFrom = null) {
     const [first, second] = [a, b].sort();
-    const id = randomUUID();
-    db.prepare('INSERT OR IGNORE INTO matches VALUES (?,?,?,?)').run(id, first, second, Date.now());
-    return db.prepare('SELECT * FROM matches WHERE user_a=? AND user_b=?').get(first, second);
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      requests.assertPairAvailable(a, b);
+      let match = db.prepare('SELECT * FROM matches WHERE user_a=? AND user_b=?').get(first, second);
+      if (!match) {
+        const id = randomUUID();
+        db.prepare('INSERT INTO matches VALUES (?,?,?,?)').run(id, first, second, Date.now());
+        match = db.prepare('SELECT * FROM matches WHERE id=?').get(id);
+        if (requestFrom) requests.create(match, requestFrom);
+      }
+      db.exec('COMMIT');
+      return match;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   app.get('/api/health', (_req, res) =>
@@ -338,6 +359,7 @@ export function createApp(db, options = {}) {
     communitySchema,
     registration,
     photos,
+    photoReview,
     registrationMetadata: options.registrationMetadata,
     fetch: options.fetch,
   });
@@ -467,7 +489,7 @@ export function createApp(db, options = {}) {
       req.body,
     );
     await registration.verify(req, data.email);
-    await photos.checkRegistration(data.community?.photos || [], { actor: 'registration:' + req.ip });
+    const photoResult = await photos.checkRegistration(data.community?.photos || [], { actor: 'registration:' + req.ip });
     const salt = randomBytes(16).toString('hex'),
       key = await scryptAsync(data.password, salt, 64);
     const id = randomUUID(),
@@ -501,6 +523,7 @@ export function createApp(db, options = {}) {
       );
       registration.recordAccount(req, data.email);
       recordAffiliateRegistration(db, req, id);
+      photoReview.enqueueRegistration(id, data.community?.photos || [], photoResult);
       recordRegistrationMetadata(db, req, id, 'email', options.registrationMetadata);
       db.exec('COMMIT');
     } catch (error) {
@@ -630,6 +653,9 @@ export function createApp(db, options = {}) {
   app.get('/api/me', auth, (req, res) =>
     res.json({ ...ownProfile(req.user), email: req.user.email, birthdate: req.user.birthdate }),
   );
+  app.get('/api/me/photo-review', auth, (req, res) =>
+    res.json(ownProfile(req.user).photoReview),
+  );
   app.put('/api/me', auth, async (req, res) => {
     const p = parse(profileSchema, req.body);
     const community =
@@ -646,31 +672,39 @@ export function createApp(db, options = {}) {
         previous: [req.user.photo, ...(JSON.parse(req.user.community_json || '{}').photos || [])],
       });
     // Moderation is asynchronous: recheck access and don't overwrite a newer edit.
-    const latest = getUser(req.user.id);
-    assertAccountAccess(latest);
-    if (!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?').get(req.sessionHash, Date.now()))
-      return res.status(401).json({ error: 'Inicia sesión para continuar.' });
-    if (['community_json', 'photo', 'name', 'gender', 'city', 'occupation', 'bio', 'values_json',
-      'interests_json', 'intention', 'looking_for', 'prompt', 'answer'].some((key) => latest[key] !== req.user[key]))
-      return res.status(409).json({ error: 'Tu perfil cambió. Actualiza la pantalla antes de guardar.' });
-    db.prepare(
-      `UPDATE users SET name=?,gender=?,city=?,occupation=?,bio=?,values_json=?,interests_json=?,intention=?,looking_for=?,prompt=?,answer=?,photo=?,community_json=? WHERE id=?`,
-    ).run(
-      p.name,
-      p.gender,
-      p.city,
-      p.occupation,
-      p.bio,
-      JSON.stringify(p.values),
-      JSON.stringify(p.interests),
-      p.intention,
-      p.lookingFor,
-      p.prompt,
-      p.answer,
-      community?.photos[0] ?? p.photo ?? req.user.photo,
-      community ? JSON.stringify(community) : req.user.community_json,
-      req.user.id,
-    );
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const latest = getUser(req.user.id);
+      assertAccountAccess(latest);
+      if (!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?').get(req.sessionHash, Date.now()))
+        throw Object.assign(Error('Inicia sesión para continuar.'), { status: 401 });
+      if (['community_json', 'photo', 'name', 'gender', 'city', 'occupation', 'bio', 'values_json',
+        'interests_json', 'intention', 'looking_for', 'prompt', 'answer'].some((key) => latest[key] !== req.user[key]))
+        throw Object.assign(Error('Tu perfil cambió. Actualiza la pantalla antes de guardar.'), { status: 409 });
+      db.prepare(
+        `UPDATE users SET name=?,gender=?,city=?,occupation=?,bio=?,values_json=?,interests_json=?,intention=?,looking_for=?,prompt=?,answer=?,photo=?,community_json=? WHERE id=?`,
+      ).run(
+        p.name,
+        p.gender,
+        p.city,
+        p.occupation,
+        p.bio,
+        JSON.stringify(p.values),
+        JSON.stringify(p.interests),
+        p.intention,
+        p.lookingFor,
+        p.prompt,
+        p.answer,
+        community?.photos[0] ?? p.photo ?? req.user.photo,
+        community ? JSON.stringify(community) : req.user.community_json,
+        req.user.id,
+      );
+      photoReview.sync(req.user.id);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
     res.json({
       ...ownProfile(getUser(req.user.id)),
       email: req.user.email,
@@ -785,9 +819,11 @@ export function createApp(db, options = {}) {
     res.json(
       rows
         .filter((m) => !blocked(m.user_a, m.user_b))
+        .filter((m) => requests.visible(m, req.user.id))
         .map((m) => ({
           id: m.id,
           createdAt: m.created_at,
+          request: requests.state(m, req.user.id),
           profile: publicProfile(getAny(m.user_a === req.user.id ? m.user_b : m.user_a)),
           lastMessage:
             db
@@ -811,9 +847,9 @@ export function createApp(db, options = {}) {
   app.post('/api/matches/:id/messages', auth, (req, res) => {
     const match = accessibleMatch(req, req.params.id);
     const { text } = parse(z.object({ text: z.string().trim().min(1).max(1000) }), req.body);
-    db.prepare(
-      'INSERT INTO messages (id,match_id,sender_id,text,created_at) VALUES (?,?,?,?,?)',
-    ).run(randomUUID(), match.id, req.user.id, text, Date.now());
+    requests.assertCanSend(match, req.user.id, 'text');
+    consumeMessageBudget(req.user.id);
+    requests.writeMessage(match, req.user.id, 'text', text);
     push.enqueue(
       req.user.id,
       match.user_a === req.user.id ? match.user_b : match.user_a,
@@ -844,7 +880,7 @@ export function createApp(db, options = {}) {
     res.status(201).json({ ok: true });
   });
   app.post('/api/reports', auth, (req, res) => {
-    const { targetId, reason, details, alsoBlock } = parse(
+    const { targetId, reason, details, alsoBlock, includeConversation } = parse(
       z.object({
         targetId: z.string().max(80),
         reason: z.enum([
@@ -857,17 +893,28 @@ export function createApp(db, options = {}) {
         ]),
         details: z.string().trim().max(2000).default(''),
         alsoBlock: z.boolean().default(false),
+        includeConversation: z.boolean().default(true),
       }),
       req.body,
     );
     accessibleTarget(req, targetId);
-    db.prepare(
-      'INSERT INTO reports (id,user_id,target_id,reason,created_at,details) VALUES (?,?,?,?,?,?)',
-    ).run(randomUUID(), req.user.id, targetId, reason, Date.now(), details);
-    if (alsoBlock) {
-      db.prepare('INSERT OR IGNORE INTO blocks VALUES (?,?)').run(req.user.id, targetId);
-      const [a, b] = [req.user.id, targetId].sort();
-      db.prepare('DELETE FROM matches WHERE user_a=? AND user_b=?').run(a, b);
+    const reportId = randomUUID();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare(
+        'INSERT INTO reports (id,user_id,target_id,reason,created_at,details) VALUES (?,?,?,?,?,?)',
+      ).run(reportId, req.user.id, targetId, reason, Date.now(), details);
+      if (includeConversation)
+        captureReportEvidence(db, { reportId, reporterId: req.user.id, targetId });
+      if (alsoBlock) {
+        db.prepare('INSERT OR IGNORE INTO blocks VALUES (?,?)').run(req.user.id, targetId);
+        const [a, b] = [req.user.id, targetId].sort();
+        db.prepare('DELETE FROM matches WHERE user_a=? AND user_b=?').run(a, b);
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
     }
     res.status(201).json({ ok: true });
   });
@@ -899,6 +946,12 @@ export function createApp(db, options = {}) {
       signals: db.prepare('SELECT * FROM conversation_signals WHERE sender_id=?').all(req.user.id),
       reports: db
         .prepare('SELECT reason,details,created_at,status FROM reports WHERE user_id=?')
+        .all(req.user.id),
+      reportedEvidence: ownReportedEvidence(db, req.user.id),
+      conversationRequests: db.prepare(`SELECT conversation_id,sender_id,status,introduction_sent,created_at,responded_at
+        FROM conversation_requests WHERE sender_id=? OR conversation_id IN
+        (SELECT id FROM matches WHERE user_a=? OR user_b=?)`).all(req.user.id, req.user.id, req.user.id),
+      declinedContacts: db.prepare('SELECT user_a,user_b,created_at FROM declined_contacts WHERE declined_by=?')
         .all(req.user.id),
       proposals: db.prepare('SELECT * FROM date_proposals WHERE sender_id=?').all(req.user.id),
       references: db
@@ -942,18 +995,21 @@ export function createApp(db, options = {}) {
     demoCommunitySchema,
     photoSchema,
     photos,
+    consumeMessageBudget,
+    requests,
+    photoReview,
     revalidate: (req) => {
       assertAccountAccess(getUser(req.user.id));
       if (!db.prepare('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?').get(req.sessionHash, Date.now()))
         throw Object.assign(Error('Inicia sesión para continuar.'), { status: 401 });
     },
   });
-  mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMatch, push });
+  mountBeta(app, db, { auth, parse, accessibleTarget, accessibleMatch, push, requests });
   mountReferences(app, db, { auth, parse, accessibleTarget, accessibleMatch });
   mountPush(app, db, { auth, parse, push });
   mountModeration(app, db, { auth, origins, parse });
   mountActivity(app, db, { auth, parse });
-  mountAdministration(app, db, { production, origins, parse });
+  mountAdministration(app, db, { production, origins, parse, security: options.adminSecurity, photoReview });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
   // Separate web-only build: never copied into Capacitor's dist directory.
   const adminDist = resolve(options.adminDistDirectory || 'admin-dist');
@@ -1012,7 +1068,9 @@ export function createApp(db, options = {}) {
       ...(['EMAIL_VERIFICATION_REQUIRED', 'ACCOUNT_RESTRICTED', 'PHOTO_REJECTED',
         'PHOTO_MODERATION_UNAVAILABLE', 'REGISTRATION_SECURITY_UNAVAILABLE',
         'REGISTRATION_CAPTCHA_REQUIRED', 'REGISTRATION_RATE_LIMITED', 'PHOTO_RATE_LIMITED',
-        'GOOGLE_REGISTRATION_EXPIRED'].includes(error.code)
+        'GOOGLE_REGISTRATION_EXPIRED', 'MESSAGE_RATE_LIMITED', 'CONVERSATION_REQUEST_PENDING',
+        'CONVERSATION_REQUEST_DECLINED', 'CONVERSATION_REQUEST_ANSWERED',
+        'CONVERSATION_REQUEST_FORBIDDEN', 'CONTACT_REQUEST_LIMITED', 'ADMIN_MFA_REQUIRED'].includes(error.code)
         ? { code: error.code }
         : {}),
     });

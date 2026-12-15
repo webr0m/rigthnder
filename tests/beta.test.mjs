@@ -126,6 +126,7 @@ test('unread acknowledges only delivered messages, is private, and archives reac
     b = await account('ReadBetaB'),
     c = await account('ReadBetaC');
   const id = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + id + '/request', b.token, { accept: true })).status, 200);
   await req('/conversations/' + id + '/messages', a.token, { text: 'Primer mensaje' });
   const detail = (await req('/conversations/' + id, b.token)).data;
   assert.equal(detail.unread, 1);
@@ -147,6 +148,7 @@ test('date time and venue require the other participant; rejected changes preser
     b = await account('PlanBetaB'),
     c = await account('PlanBetaC');
   const conv = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + conv + '/request', b.token, { accept: true })).status, 200);
   const body = {
     day: new Date(Date.now() + 86400000).toISOString(),
     place: 'Cafetería pública, Madrid',
@@ -205,6 +207,7 @@ test('an expired pending proposal cannot be accepted but may be declined', async
   const a = await account('PastPlanA'),
     b = await account('PastPlanB');
   const conv = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + conv + '/request', b.token, { accept: true })).status, 200);
   const plan = (
     await req('/conversations/' + conv + '/proposals', a.token, {
       day: new Date(Date.now() + 86400000).toISOString(),
@@ -230,6 +233,7 @@ test('accepted invitation adopts the confirmed proposal plan without a parallel 
   const a = await account('InvitePlanBetaA'),
     b = await account('InvitePlanBetaB');
   const conv = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + conv + '/request', b.token, { accept: true })).status, 200);
   const invitation = (
     await req('/conversations/' + conv + '/invitations', a.token, { plan: 'Un café' })
   ).data.id;

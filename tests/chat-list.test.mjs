@@ -28,7 +28,7 @@ test('chat filters count conversations, include accepted invitations and find na
     },
   ];
   const original = structuredClone(chats);
-  assert.deepEqual(chatFilterCounts(chats), { all: 3, unread: 1, dates: 2, archived: 1 });
+  assert.deepEqual(chatFilterCounts(chats), { all: 3, requests: 0, unread: 1, dates: 2, archived: 1 });
   assert.deepEqual(
     filterChats(chats, 'all', 'TOMAS').map((c) => c.id),
     ['a'],

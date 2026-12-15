@@ -1,4 +1,160 @@
 {
+  "revisión de tus fotos": {
+    "en": "Your photo review",
+    "de": "Prüfung deiner Fotos"
+  },
+  "hay fotos pendientes de comprobar con el detector privado. aún no están aprobadas.": {
+    "en": "Some photos are waiting to be checked by the private detector. They have not yet been approved.",
+    "de": "Einige Fotos warten auf die Prüfung durch den privaten Detektor. Sie sind noch nicht freigegeben."
+  },
+  "algunas fotos están ocultas públicamente por revisión de contenido. tus originales se conservan al editar. puedes reemplazarlas o contactar con soporte.": {
+    "en": "Some photos are hidden from public view following a content review. Your originals remain available when editing. You can replace them or contact support.",
+    "de": "Einige Fotos sind wegen einer Inhaltsprüfung öffentlich ausgeblendet. Deine Originale bleiben beim Bearbeiten verfügbar. Du kannst sie ersetzen oder den Support kontaktieren."
+  },
+  "revisar mis fotos": {
+    "en": "Review my photos",
+    "de": "Meine Fotos prüfen"
+  },
+  "si el detector no está disponible durante el registro, puedes crear tu cuenta. las fotos quedan pendientes y se reanalizan cuando vuelve el servicio privado; esto no significa que hayan sido aprobadas. si se rechazan o requieren revisión, se ocultan públicamente sin cerrar tu cuenta ni borrar los originales. puedes reemplazarlas o contactar con soporte.": {
+    "en": "If the detector is unavailable during registration, you can create your account. Photos remain pending and are checked again when the private service returns; this does not mean they have been approved. If rejected or flagged for review, they are hidden from public view without closing your account or deleting the originals. You can replace them or contact support.",
+    "de": "Wenn der Detektor bei der Registrierung nicht verfügbar ist, kannst du dein Konto erstellen. Fotos bleiben ausstehend und werden geprüft, sobald der private Dienst wieder verfügbar ist; sie gelten dadurch nicht als freigegeben. Bei Ablehnung oder Prüfbedarf werden sie öffentlich ausgeblendet, ohne dein Konto zu schließen oder die Originale zu löschen. Du kannst sie ersetzen oder den Support kontaktieren."
+  },
+  "la cola de revisión guarda referencias y huellas de fotos, estado, política e intentos, no otra copia de las imágenes. se eliminan al quitar la foto del perfil o borrar la cuenta. el soporte autorizado puede consultar la foto y decidir desde el panel web; estos accesos y decisiones quedan auditados.": {
+    "en": "The review queue stores photo references and hashes, status, policy and attempts, not another copy of the images. These records are deleted when the photo is removed from the profile or the account is deleted. Authorized support can inspect the photo and make a decision in the web panel; these accesses and decisions are audited.",
+    "de": "Die Prüfwarteschlange speichert Fotoverweise und Hashwerte, Status, Richtlinie und Versuche, keine zusätzliche Bildkopie. Diese Einträge werden beim Entfernen des Fotos aus dem Profil oder beim Löschen des Kontos gelöscht. Berechtigter Support kann das Foto im Webpanel prüfen und entscheiden; diese Zugriffe und Entscheidungen werden protokolliert."
+  },
+  "presentación por enviar": {
+    "en": "Introduction not sent yet",
+    "de": "Vorstellung noch nicht gesendet"
+  },
+  "si rechazas, la solicitud no podrá reenviarse. rechazar no equivale a denunciar o bloquear.": {
+    "en": "If you decline, the request cannot be sent again. Declining is not the same as reporting or blocking.",
+    "de": "Wenn du ablehnst, kann die Anfrage nicht erneut gesendet werden. Ablehnen ist nicht dasselbe wie Melden oder Blockieren."
+  },
+  "guardamos el estado, remitente y fechas de las solicitudes mientras existan las cuentas. las decisiones de rechazo se conservan mientras ambas cuentas existan para evitar nuevos intentos de contacto. los contadores de primeras solicitudes caducan a las 24 horas y se eliminan al borrar la cuenta del remitente.": {
+    "en": "We store the status, sender and dates of requests while the accounts exist. Decline decisions are retained while both accounts exist to prevent new contact attempts. First-request counters expire after 24 hours and are deleted when the sender's account is deleted.",
+    "de": "Wir speichern Status, Absender und Zeitpunkte der Anfragen, solange die Konten bestehen. Ablehnungen werden gespeichert, solange beide Konten bestehen, um erneute Kontaktversuche zu verhindern. Zähler für erste Anfragen verfallen nach 24 Stunden und werden beim Löschen des Absenderkontos entfernt."
+  },
+  "esta solicitud está cerrada. no puedes volver a contactar con este perfil.": {
+    "en": "This request is closed. You cannot contact this profile again.",
+    "de": "Diese Anfrage ist geschlossen. Du kannst dieses Profil nicht erneut kontaktieren."
+  },
+  "esta solicitud está cerrada.": {
+    "en": "This request is closed.",
+    "de": "Diese Anfrage ist geschlossen."
+  },
+  "primero deben aceptar la solicitud de conversación.": {
+    "en": "The conversation request must be accepted first.",
+    "de": "Die Gesprächsanfrage muss zuerst angenommen werden."
+  },
+  "hasta aceptar la solicitud solo se permite una presentación de texto.": {
+    "en": "Only one text introduction is allowed until the request is accepted.",
+    "de": "Bis die Anfrage angenommen wird, ist nur eine Textvorstellung erlaubt."
+  },
+  "tu presentación ya fue enviada. espera a que la otra persona acepte.": {
+    "en": "Your introduction has already been sent. Wait for the other person to accept.",
+    "de": "Deine Vorstellung wurde bereits gesendet. Warte, bis die andere Person annimmt."
+  },
+  "puedes iniciar hasta 10 solicitudes en 24 horas. inténtalo más tarde.": {
+    "en": "You can initiate up to 10 requests in 24 hours. Try again later.",
+    "de": "Du kannst innerhalb von 24 Stunden bis zu 10 Anfragen starten. Versuche es später erneut."
+  },
+  "esta solicitud ya fue respondida.": {
+    "en": "This request has already been answered.",
+    "de": "Diese Anfrage wurde bereits beantwortet."
+  },
+  "solicitudes": {
+    "en": "Requests",
+    "de": "Anfragen"
+  },
+  "solicitud recibida": {
+    "en": "Incoming request",
+    "de": "Erhaltene Anfrage"
+  },
+  "solicitud enviada": {
+    "en": "Sent request",
+    "de": "Gesendete Anfrage"
+  },
+  "solicitud cerrada": {
+    "en": "Request closed",
+    "de": "Anfrage geschlossen"
+  },
+  "solicitud de conversación": {
+    "en": "Conversation request",
+    "de": "Gesprächsanfrage"
+  },
+  "¿quieres conversar?": {
+    "en": "Would you like to chat?",
+    "de": "Möchtest du chatten?"
+  },
+  "tu primer mensaje": {
+    "en": "Your first message",
+    "de": "Deine erste Nachricht"
+  },
+  "esta solicitud no se aceptó. no se pueden enviar más mensajes.": {
+    "en": "This request was not accepted. No more messages can be sent.",
+    "de": "Diese Anfrage wurde nicht angenommen. Weitere Nachrichten können nicht gesendet werden."
+  },
+  "aceptar abre el chat y permite fotos, audio e invitaciones. puedes rechazar, denunciar o bloquear.": {
+    "en": "Accepting opens the chat and enables photos, audio and invitations. You can decline, report or block.",
+    "de": "Mit dem Annehmen öffnest du den Chat und erlaubst Fotos, Audio und Einladungen. Du kannst ablehnen, melden oder blockieren."
+  },
+  "presentación enviada. espera la aceptación antes de enviar más mensajes.": {
+    "en": "Introduction sent. Wait for acceptance before sending more messages.",
+    "de": "Vorstellung gesendet. Warte auf die Annahme, bevor du weitere Nachrichten sendest."
+  },
+  "envía una sola presentación de texto. los archivos y las citas se habilitan cuando la otra persona acepte.": {
+    "en": "Send one text introduction. Files and dates become available when the other person accepts.",
+    "de": "Sende eine einzelne Textvorstellung. Dateien und Verabredungen werden verfügbar, sobald die andere Person annimmt."
+  },
+  "aceptar conversación": {
+    "en": "Accept conversation",
+    "de": "Gespräch annehmen"
+  },
+  "rechazar solicitud": {
+    "en": "Decline request",
+    "de": "Anfrage ablehnen"
+  },
+  "no tienes solicitudes pendientes.": {
+    "en": "You have no pending requests.",
+    "de": "Du hast keine offenen Anfragen."
+  },
+  "espera la aceptación para conversar": {
+    "en": "Wait for acceptance to chat",
+    "de": "Warte auf die Annahme, um zu chatten"
+  },
+  "escribe tu presentación…": {
+    "en": "Write your introduction…",
+    "de": "Schreibe deine Vorstellung…"
+  },
+  "solicitud aceptada. ya pueden conversar.": {
+    "en": "Request accepted. You can now chat.",
+    "de": "Anfrage angenommen. Ihr könnt jetzt chatten."
+  },
+  "solicitud cerrada. no podrá reenviarse.": {
+    "en": "Request closed. It cannot be sent again.",
+    "de": "Anfrage geschlossen. Sie kann nicht erneut gesendet werden."
+  },
+  "puedes enviar hasta 10 nuevas solicitudes en 24 horas.": {
+    "en": "You can send up to 10 new requests in 24 hours.",
+    "de": "Du kannst innerhalb von 24 Stunden bis zu 10 neue Anfragen senden."
+  },
+  "los contactos nuevos permiten una sola presentación de texto y hasta 10 solicitudes en 24 horas. aceptar la solicitud o responder con texto abre el chat; leerlo no lo acepta. puedes rechazar, denunciar o bloquear. un rechazo impide reenviar la solicitud, incluso al bloquear y desbloquear. los chats anteriores siguen abiertos.": {
+    "en": "New contacts allow one text introduction and up to 10 requests in 24 hours. Accepting a request or replying with text opens the chat; reading it does not accept it. You can decline, report or block. A declined request cannot be sent again, even after blocking and unblocking. Existing chats remain open.",
+    "de": "Bei neuen Kontakten sind eine einzelne Textvorstellung und bis zu 10 Anfragen innerhalb von 24 Stunden möglich. Durch Annehmen oder eine Textantwort wird der Chat geöffnet; Lesen gilt nicht als Annahme. Du kannst ablehnen, melden oder blockieren. Abgelehnte Anfragen können auch nach Blockieren und Entsperren nicht erneut gesendet werden. Bestehende Chats bleiben geöffnet."
+  },
+  "adjuntar los últimos 50 mensajes como evidencia para el equipo": {
+    "en": "Attach the last 50 messages as evidence for the team",
+    "de": "Die letzten 50 Nachrichten als Nachweis für das Team beifügen"
+  },
+  "se conservan hasta 90 días los textos y los datos de los archivos, no copias de fotos ni audios. si necesitas denunciar mensajes, envía la denuncia antes de bloquear.": {
+    "en": "Text and file metadata are retained for up to 90 days, not copies of photos or audio. To report messages, submit your report before blocking.",
+    "de": "Texte und Dateimetadaten werden bis zu 90 Tage gespeichert, keine Kopien von Fotos oder Audiodateien. Um Nachrichten zu melden, sende die Meldung vor dem Blockieren."
+  },
+  "al denunciar puedes adjuntar los últimos 50 mensajes de esa conversación. conservamos sus textos y datos de archivos, sin copiar fotos ni audios, hasta 90 días aunque bloquees el perfil. solo se consultan desde la administración web y cada acceso queda auditado. se eliminan al caducar o al borrar cualquiera de las dos cuentas. bloquear sin denunciar no conserva esta evidencia.": {
+    "en": "When reporting, you can attach the last 50 messages from that conversation. We retain their text and file metadata, without copying photos or audio, for up to 90 days even if you block the profile. They can only be accessed through web administration, and each access is audited. They are deleted when they expire or when either account is deleted. Blocking without reporting does not retain this evidence.",
+    "de": "Bei einer Meldung kannst du die letzten 50 Nachrichten des Gesprächs beifügen. Texte und Dateimetadaten werden ohne Kopien von Fotos oder Audiodateien bis zu 90 Tage gespeichert, auch wenn du das Profil blockierst. Der Zugriff ist nur über die Webverwaltung möglich und wird protokolliert. Die Daten werden nach Ablauf oder beim Löschen eines der beiden Konten gelöscht. Blockieren ohne Meldung bewahrt diese Nachweise nicht auf."
+  },
   "para prevenir abusos, conservamos hasta 90 días la ip observada al registrarte, el navegador declarado, el método de registro y una copia de los datos del perfil aportados en ese momento, sin contraseñas ni tokens. cuando un proxy de confianza lo facilita, se guarda el país aproximado de la red; no recogemos gps ni una ubicación exacta. solo los administradores autorizados pueden revisar estos datos y eliminar cuentas sospechosas; las consultas y eliminaciones quedan auditadas hasta 180 días.": {
     "en": "To prevent abuse, we retain for up to 90 days the IP observed at registration, the reported browser, the registration method and a copy of the profile details supplied at that time, without passwords or tokens. When a trusted proxy provides it, we store the approximate country of the network; we do not collect GPS or an exact location. Only authorized administrators can review this information and delete suspicious accounts; access and deletion actions are audited for up to 180 days.",
     "de": "Zur Missbrauchsprävention speichern wir bis zu 90 Tage die bei der Registrierung beobachtete IP-Adresse, den angegebenen Browser, die Registrierungsmethode und eine Kopie der damals übermittelten Profildaten, ohne Passwörter oder Tokens. Wenn ein vertrauenswürdiger Proxy dies bereitstellt, speichern wir das ungefähre Land des Netzwerks; wir erfassen weder GPS noch einen genauen Standort. Nur autorisierte Administratoren können diese Daten einsehen und verdächtige Konten löschen; Zugriffe und Löschungen werden bis zu 180 Tage protokolliert."

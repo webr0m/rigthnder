@@ -20,6 +20,7 @@ async function fixture(t, options = {}) {
     digest,
     Date.now(),
   );
+  db.prepare("INSERT INTO admin_permissions VALUES('operator','owner')").run();
   const server = createApp(db, { demoEnabled: true, ...options }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(async () => {

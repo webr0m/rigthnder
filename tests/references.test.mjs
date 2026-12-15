@@ -107,6 +107,7 @@ test('references preserve old data, persist, enforce privacy and moderation, rem
     op = await account('RefOperator');
   db.prepare("UPDATE users SET moderation_role='moderator' WHERE id=?").run(op.user.id);
   const match = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + match + '/request', b.token, { accept: true })).status, 200);
   const route = '/conversations/' + match + '/references';
   assert.equal((await req(route, a.token, { qualities: ['atento'] })).status, 403);
   const stmt = db.prepare(

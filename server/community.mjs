@@ -173,27 +173,16 @@ export function mountCommunity(
     photoSchema,
     photos,
     revalidate,
+    consumeMessageBudget,
+    requests,
+    photoReview,
   },
 ) {
   const any = (id) => db.prepare('SELECT * FROM users WHERE id=?').get(id);
-  const messageRate = new Map();
-  let nextMessageRateSweep = 0;
-  function tooManyMessages(userId) {
-    const now = Date.now();
-    if (now >= nextMessageRateSweep) {
-      for (const [id, timestamps] of messageRate)
-        if (!timestamps.length || now - timestamps.at(-1) >= 60_000) messageRate.delete(id);
-      nextMessageRateSweep = now + 60_000;
-    }
-    const recent = (messageRate.get(userId) || []).filter((t) => now - t < 60_000);
-    if (recent.length >= 30) return true;
-    recent.push(now);
-    messageRate.set(userId, recent);
-    return false;
-  }
   const messagesFor = (id) =>
     db.prepare('SELECT * FROM messages WHERE match_id=? ORDER BY created_at,rowid').all(id);
   function conversation(req, m) {
+    const request = requests.state(m, req.user.id);
     const target = publicProfile(any(m.user_a === req.user.id ? m.user_b : m.user_a));
     const messages = messagesFor(m.id),
       last = messages.at(-1);
@@ -212,6 +201,7 @@ export function mountCommunity(
       id: m.id,
       profile: target,
       createdAt: m.created_at,
+      request,
       common: commonItems(publicProfile(req.user), target),
       streak: streakFor(messages),
       messageCount: messages.length,
@@ -225,7 +215,10 @@ export function mountCommunity(
               )
               .get(m.id, req.user.id)?.read_at || 0),
       ).length,
-      archived: manuallyArchived || Date.now() - lastActivity > 14 * 86400000,
+      archived:
+        request.status === 'declined' ||
+        manuallyArchived ||
+        (request.status === 'accepted' && Date.now() - lastActivity > 14 * 86400000),
       proposals: proposalsFor(db, m.id),
       basedCount: db
         .prepare(
@@ -265,15 +258,23 @@ export function mountCommunity(
         actor: req.user.id,
         previous: [req.user.photo, ...(previous.photos || [])],
       });
-    revalidate(req);
-    const latest = any(req.user.id);
-    if (latest.community_json !== req.user.community_json || latest.photo !== req.user.photo)
-      return res.status(409).json({ error: 'Tu perfil cambió. Actualiza la pantalla antes de guardar.' });
-    db.prepare('UPDATE users SET community_json=?,photo=? WHERE id=?').run(
-      JSON.stringify(p),
-      p.photos[0],
-      req.user.id,
-    );
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      revalidate(req);
+      const latest = any(req.user.id);
+      if (latest.community_json !== req.user.community_json || latest.photo !== req.user.photo)
+        throw Object.assign(Error('Tu perfil cambió. Actualiza la pantalla antes de guardar.'), { status: 409 });
+      db.prepare('UPDATE users SET community_json=?,photo=? WHERE id=?').run(
+        JSON.stringify(p),
+        p.photos[0],
+        req.user.id,
+      );
+      photoReview.sync(req.user.id);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
     res.json({
       ...ownProfile(any(req.user.id)),
       email: req.user.email,
@@ -384,7 +385,7 @@ export function mountCommunity(
       target.looking_for !== req.user.gender
     )
       return res.status(404).json({ error: 'Ese perfil no está disponible.' });
-    const m = existing || makeMatch(req.user.id, target.id);
+    const m = existing || makeMatch(req.user.id, target.id, req.user.demo ? null : req.user.id);
     res.status(201).json(conversation(req, m));
   });
   app.get('/api/conversations', auth, (req, res) => {
@@ -399,6 +400,7 @@ export function mountCommunity(
       .all(req.user.id, req.user.id);
     res.json(
       rows
+        .filter((m) => requests.visible(m, req.user.id))
         .filter(
           (m) =>
             !db
@@ -430,6 +432,12 @@ export function mountCommunity(
           .all(msg.id),
       })),
     });
+  });
+  app.post('/api/conversations/:id/request', auth, (req, res) => {
+    const match = accessibleMatch(req, req.params.id);
+    const { accept } = parse(z.object({ accept: z.boolean() }).strict(), req.body);
+    const request = requests.answer(match, req.user.id, accept);
+    res.json({ request });
   });
   app.put('/api/conversations/:id/archive', auth, (req, res) => {
     const m = accessibleMatch(req, req.params.id);
@@ -473,16 +481,14 @@ export function mountCommunity(
           .status(400)
           .json({ error: 'El audio debe ser WebM, Ogg o MP4 y pesar menos de 1,5 MB.' });
     }
-    if (tooManyMessages(req.user.id))
-      return res.status(429).json({ error: 'Demasiados mensajes. Espera un momento.' });
+    requests.assertCanSend(m, req.user.id, p.kind);
+    consumeMessageBudget(req.user.id);
     if (p.kind === 'image' && !req.user.demo) {
       await photos.check([p.text], { actor: req.user.id });
       revalidate(req);
       accessibleMatch(req, req.params.id);
     }
-    db.prepare(
-      'INSERT INTO messages (id,match_id,sender_id,text,created_at,kind) VALUES (?,?,?,?,?,?)',
-    ).run(randomUUID(), m.id, req.user.id, p.text.trim(), Date.now(), p.kind);
+    requests.writeMessage(m, req.user.id, p.kind, p.text);
     push.enqueue(req.user.id, m.user_a === req.user.id ? m.user_b : m.user_a, 'messages');
     if (req.user.demo)
       db.prepare(
@@ -499,7 +505,7 @@ export function mountCommunity(
     res.status(201).json({ ok: true });
   });
   app.post('/api/conversations/:id/reactions', auth, (req, res) => {
-    accessibleMatch(req, req.params.id);
+    requests.assertAccepted(accessibleMatch(req, req.params.id));
     const p = parse(
       z.object({ messageId: z.string().max(80), reaction: z.enum(['❤️', '🔥', '😂', 'BASADO']) }),
       req.body,
@@ -525,7 +531,7 @@ export function mountCommunity(
     res.json({ ok: true });
   });
   app.post('/api/conversations/:id/signal', auth, (req, res) => {
-    accessibleMatch(req, req.params.id);
+    requests.assertAccepted(accessibleMatch(req, req.params.id));
     const { plan } = parse(z.object({ plan: z.enum([...PLANS, '']) }), req.body);
     db.prepare(
       'INSERT INTO conversation_signals VALUES (?,?,?,?) ON CONFLICT(conversation_id,sender_id) DO UPDATE SET plan=excluded.plan,created_at=excluded.created_at',
@@ -534,6 +540,7 @@ export function mountCommunity(
   });
   app.post('/api/conversations/:id/invitations', auth, (req, res) => {
     const m = accessibleMatch(req, req.params.id);
+    requests.assertAccepted(m);
     const { plan } = parse(z.object({ plan: z.enum(PLANS) }), req.body);
     if (
       db
@@ -557,7 +564,7 @@ export function mountCommunity(
       error.status = 404;
       throw error;
     }
-    accessibleMatch(req, row.conversation_id);
+    requests.assertAccepted(accessibleMatch(req, row.conversation_id));
     return row;
   }
   app.post('/api/invitations/:id/answer', auth, (req, res) => {

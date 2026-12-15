@@ -98,6 +98,7 @@ test('new profile and chat images are checked server-side while unchanged photos
   assert.equal(alternative.status, 422);
   assert.equal(alternative.data.code, 'PHOTO_REJECTED');
   const chat = (await request('/conversations', { targetId: b.user.id }, a.token)).data;
+  assert.equal((await request(`/conversations/${chat.id}/request`, { accept: true }, b.token)).status, 200);
   const rejected = await request(`/conversations/${chat.id}/messages`, { kind: 'image', text: flaggedFixture }, a.token);
   assert.equal(rejected.status, 422);
   assert.equal(db.prepare('SELECT count(*) AS n FROM messages WHERE match_id=?').get(chat.id).n, 0);
@@ -229,6 +230,7 @@ test('a logout while an image is being analyzed cannot publish a late chat attac
   const a = (await request('/auth/register', { ...profile, email: 'late-a@example.test' })).data;
   const b = (await request('/auth/register', { ...profile, email: 'late-b@example.test' })).data;
   const chat = (await request('/conversations', { targetId: b.user.id }, a.token)).data;
+  assert.equal((await request(`/conversations/${chat.id}/request`, { accept: true }, b.token)).status, 200);
   let started, release;
   const entered = new Promise((resolve) => { started = resolve; });
   const wait = new Promise((resolve) => { release = resolve; });

@@ -10,6 +10,7 @@ export function filterChats(chats, mode, query = '') {
   return chats.filter(
     (c) =>
       (mode === 'archived' ? c.archived : !c.archived) &&
+      (mode !== 'requests' || c.request?.status === 'pending') &&
       (mode !== 'unread' || c.unread > 0) &&
       (mode !== 'dates' ||
         !!confirmedChatPlan(c) ||
@@ -19,6 +20,9 @@ export function filterChats(chats, mode, query = '') {
 }
 export function chatFilterCounts(chats) {
   return Object.fromEntries(
-    ['all', 'unread', 'dates', 'archived'].map((mode) => [mode, filterChats(chats, mode).length]),
+    ['all', 'requests', 'unread', 'dates', 'archived'].map((mode) => [
+      mode,
+      filterChats(chats, mode).length,
+    ]),
   );
 }

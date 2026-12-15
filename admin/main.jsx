@@ -16,9 +16,12 @@ import {
   Radio,
   Sun,
   Moon,
+  Camera,
 } from 'lucide-react';
 import { adminApi, setAdminCsrf } from './api.mjs';
 import { applyAdminTheme, setAdminTheme, watchSystemTheme } from './theme.mjs';
+import MfaSecurity from './MfaSecurity.jsx';
+import PhotoReviews from './PhotoReviews.jsx';
 import './styles.css';
 
 const number = (value) => new Intl.NumberFormat('es').format(value ?? 0);
@@ -46,12 +49,36 @@ const labels = {
   password_reset_cli: 'Clave restablecida por operador',
   account_created_cli: 'Administrador creado',
   account_disabled: 'Administrador desactivado',
+  reports_list: 'Consulta de denuncias',
+  report_evidence_view: 'Consulta de evidencia de denuncia',
+  mfa_setup: 'Preparación de segundo factor',
+  mfa_enable: 'Segundo factor activado',
+  mfa_disable: 'Segundo factor desactivado',
+  mfa_recovery_used: 'Código de recuperación utilizado',
+  mfa_recovery_regenerated: 'Códigos de recuperación renovados',
+  mfa_reset_cli: 'Segundo factor restablecido por operador',
+  role_changed_cli: 'Permisos cambiados por operador',
+  photo_reviews_list: 'Consulta de revisiones de fotos',
+  photo_service_check: 'Comprobación del detector privado',
+  photo_review_view: 'Consulta privada de foto',
+  photo_review_approved: 'Foto aprobada por operador',
+  photo_review_rejected: 'Foto ocultada por operador',
+  photo_review_queued: 'Fotos añadidas para reanálisis',
+  owner: 'Propietario',
+  support: 'Soporte',
+  analyst: 'Analítica',
+  pending: 'Pendiente',
+  reviewing: 'En revisión',
+  resolved: 'Resuelta',
+  dismissed: 'Descartada',
 };
 const tabs = [
   ['overview', 'Resumen', LayoutDashboard],
   ['live', 'En vivo', Radio],
   ['users', 'Usuarios', Users],
   ['conversations', 'Interacciones', MessageCircle],
+  ['reports', 'Denuncias', ShieldCheck],
+  ['photos', 'Fotos', Camera],
   ['audit', 'Auditoría', ClipboardList],
   ['security', 'Seguridad', KeyRound],
 ];
@@ -107,6 +134,10 @@ function useLoad(path, interval = 0) {
   const [state, setState] = useState({ data: null, error: '', loading: true });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
+    if (!path) {
+      setState({ data: null, error: '', loading: false });
+      return;
+    }
     let alive = true,
       running = false;
     const controller = new AbortController();
@@ -260,6 +291,10 @@ function Login({ onLogin, theme, onToggleTheme }) {
             />
           </label>
           <ErrorNotice message={error} />
+          <label>
+            Código 2FA o de recuperación (si está activado)
+            <input name="code" type="password" maxLength={64} autoComplete="one-time-code" />
+          </label>
           <button className="primary" disabled={busy}>
             {busy ? 'Verificando…' : 'Entrar al panel'}
           </button>
@@ -271,10 +306,10 @@ function Login({ onLogin, theme, onToggleTheme }) {
     </main>
   );
 }
-function Overview() {
+function Overview({ canSeePeople }) {
   const [days, setDays] = useState('30');
   const state = useLoad('/summary?days=' + days);
-  const live = useLoad('/live', 15000);
+  const live = useLoad(canSeePeople ? '/live' : null, 15000);
   return (
     <>
       <div className="section-heading">
@@ -308,15 +343,17 @@ function Overview() {
                 value={d.users.total}
                 note={`${d.users.registeredInPeriod} en el periodo`}
               />
-              <Metric
-                label="En primer plano ahora"
-                value={live.data?.total}
-                note={
-                  live.data
-                    ? 'Señal de los últimos 90 s · actualización cada 15 s'
-                    : 'Conectando a presencia…'
-                }
-              />
+              {canSeePeople && (
+                <Metric
+                  label="En primer plano ahora"
+                  value={live.data?.total}
+                  note={
+                    live.data
+                      ? 'Señal de los últimos 90 s · actualización cada 15 s'
+                      : 'Conectando a presencia…'
+                  }
+                />
+              )}
               <Metric label="Activos hoy · DAU" value={d.activity.daily} note="Únicos · día UTC" />
               <Metric label="Activos 7 días · WAU" value={d.activity.weekly} />
               <Metric label="Activos 30 días · MAU" value={d.activity.monthly} />
@@ -713,7 +750,7 @@ function Fields({ data }) {
     </dl>
   );
 }
-function UserDetail({ id, back, showConversations, deleted }) {
+function UserDetail({ id, back, showConversations, deleted, allowDelete, mfaEnabled }) {
   const state = useLoad('/users/' + encodeURIComponent(id));
   const [deleting, setDeleting] = useState(false),
     [busy, setBusy] = useState(false),
@@ -851,62 +888,76 @@ function UserDetail({ id, back, showConversations, deleted }) {
                 </ul>
               </details>
             </section>
-            <section className="panel danger-zone">
-              <h3>Eliminar cuenta sospechosa</h3>
-              <p>
-                Elimina el perfil, sesiones, fotos, mensajes y relaciones asociadas de la base
-                activa. Los respaldos siguen su política de conservación. No puede deshacerse desde
-                este panel.
-              </p>
-              {!d.canDelete ? (
+            {allowDelete && (
+              <section className="panel danger-zone">
+                <h3>Eliminar cuenta sospechosa</h3>
                 <p>
-                  Cuenta del equipo protegida: revoca su rol desde la consola del servidor antes de
-                  eliminarla.
+                  Elimina el perfil, sesiones, fotos, mensajes y relaciones asociadas de la base
+                  activa. Los respaldos siguen su política de conservación. No puede deshacerse
+                  desde este panel.
                 </p>
-              ) : !deleting ? (
-                <button className="danger" onClick={() => setDeleting(true)}>
-                  <Trash2 size={16} />
-                  Preparar eliminación
-                </button>
-              ) : (
-                <form onSubmit={remove}>
-                  <label>
-                    Motivo (sin copiar datos personales)
-                    <textarea name="reason" minLength={5} maxLength={300} required />
-                  </label>
-                  <label>
-                    Escribe el ID completo de la cuenta
-                    <input name="confirmUserId" required pattern={id} autoComplete="off" />
-                  </label>
-                  <label>
-                    Tu contraseña administrativa
-                    <input
-                      name="password"
-                      type="password"
-                      required
-                      maxLength={128}
-                      autoComplete="current-password"
-                    />
-                  </label>
-                  <ErrorNotice message={error} />
-                  <div className="toolbar">
-                    <button className="danger" disabled={busy}>
-                      Eliminar definitivamente
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        setDeleting(false);
-                        setError('');
-                      }}
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </form>
-              )}
-            </section>
+                {!d.canDelete ? (
+                  <p>
+                    Cuenta del equipo protegida: revoca su rol desde la consola del servidor antes
+                    de eliminarla.
+                  </p>
+                ) : !deleting ? (
+                  <button className="danger" onClick={() => setDeleting(true)}>
+                    <Trash2 size={16} />
+                    Preparar eliminación
+                  </button>
+                ) : (
+                  <form onSubmit={remove}>
+                    <label>
+                      Motivo (sin copiar datos personales)
+                      <textarea name="reason" minLength={5} maxLength={300} required />
+                    </label>
+                    <label>
+                      Escribe el ID completo de la cuenta
+                      <input name="confirmUserId" required pattern={id} autoComplete="off" />
+                    </label>
+                    <label>
+                      Tu contraseña administrativa
+                      <input
+                        name="password"
+                        type="password"
+                        required
+                        maxLength={128}
+                        autoComplete="current-password"
+                      />
+                    </label>
+                    <ErrorNotice message={error} />
+                    {mfaEnabled && (
+                      <label>
+                        Código nuevo del autenticador o de recuperación
+                        <input
+                          name="code"
+                          type="password"
+                          required
+                          maxLength={64}
+                          autoComplete="one-time-code"
+                        />
+                      </label>
+                    )}
+                    <div className="toolbar">
+                      <button className="danger" disabled={busy}>
+                        Eliminar definitivamente
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setDeleting(false);
+                          setError('');
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </section>
+            )}
           </>
         )}
       </LoadState>
@@ -1069,7 +1120,188 @@ function Audit() {
     </>
   );
 }
-function Security({ onLogout }) {
+function ReportEvidence({ id, mfaEnabled }) {
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const controller = React.useRef(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  async function reveal(event) {
+    event.preventDefault();
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    event.currentTarget.reset();
+    setBusy(true);
+    setError('');
+    controller.current = new AbortController();
+    try {
+      const data = await adminApi('/reports/' + encodeURIComponent(id) + '/evidence', {
+        method: 'POST',
+        body,
+        signal: AbortSignal.any([controller.current.signal, AbortSignal.timeout(20_000)]),
+      });
+      if (!controller.current.signal.aborted) setResult(data);
+    } catch (e) {
+      if (!controller.current.signal.aborted) setError(e.message);
+    } finally {
+      if (!controller.current.signal.aborted) setBusy(false);
+    }
+  }
+  return (
+    <section className="report-evidence">
+      <p className="muted">
+        Solo se conserva una muestra de esta conversación enviada con la denuncia. Consultarla deja
+        un registro de auditoría. Los archivos no se conservan; sus metadatos no permiten verlos ni
+        demostrar qué contenían.
+      </p>
+      <ErrorNotice message={error} />
+      {!result ? (
+        <form onSubmit={reveal}>
+          {mfaEnabled && (
+            <>
+              <label>
+                Tu contraseña administrativa
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  maxLength={128}
+                  autoComplete="current-password"
+                />
+              </label>
+              <label>
+                Código nuevo del autenticador o de recuperación
+                <input
+                  name="code"
+                  type="password"
+                  required
+                  maxLength={64}
+                  autoComplete="one-time-code"
+                />
+              </label>
+            </>
+          )}
+          <button disabled={busy}>
+            {busy ? 'Consultando…' : 'Consultar evidencia (acceso auditado)'}
+          </button>
+        </form>
+      ) : (
+        <>
+          <button onClick={() => setResult(null)}>Ocultar evidencia</button>
+          {!result.evidence ? (
+            <p>No hay evidencia disponible: no se adjuntó o ya caducó.</p>
+          ) : (
+            <>
+              <p>
+                {result.evidence.messages.length} de {result.evidence.totalMessages} mensajes al
+                denunciar · caduca: {date(result.evidence.expiresAt)}
+              </p>
+              <ol className="evidence-messages">
+                {result.evidence.messages.map((message) => (
+                  <li key={message.id}>
+                    <strong>
+                      {message.side === 'reporter' ? 'Denunciante' : 'Perfil denunciado'}
+                    </strong>
+                    <small>
+                      {' '}
+                      · {date(message.createdAt)} · {message.kind}
+                    </small>
+                    {message.text !== undefined ? (
+                      <p>{message.text}</p>
+                    ) : (
+                      <p>
+                        Archivo no conservado · {number(message.encodedLength)} caracteres
+                        codificados
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+function Reports({ mfaEnabled }) {
+  const [status, setStatus] = useState('pending');
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const state = useLoad('/reports?' + new URLSearchParams({ status, offset }));
+  return (
+    <>
+      <div className="section-heading">
+        <div>
+          <h2>Denuncias y evidencia</h2>
+          <p>Revisión privada de casos concretos. No permite explorar historiales de chat.</p>
+        </div>
+        <select
+          aria-label="Estado de la denuncia"
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setOffset(0);
+            setSelected(null);
+          }}
+        >
+          {['pending', 'reviewing', 'resolved', 'dismissed', 'all'].map((value) => (
+            <option key={value} value={value}>
+              {labels[value] || 'Todas'}
+            </option>
+          ))}
+        </select>
+      </div>
+      <LoadState state={state}>
+        {(data) => (
+          <>
+            {data.reports.length === 0 && (
+              <p className="panel">No hay denuncias con este estado.</p>
+            )}
+            {data.reports.map((report) => (
+              <section className="panel" key={report.id}>
+                <h3>
+                  {report.reason} · {labels[report.status]}
+                </h3>
+                <p>
+                  {report.reporter_name} → {report.target_name} · {date(report.created_at)}
+                </p>
+                <p className="report-details">{report.details || 'Sin detalles adicionales.'}</p>
+                <p className="muted">
+                  <small>ID: {report.id}</small>
+                </p>
+                {report.has_evidence ? (
+                  selected === report.id ? (
+                    <>
+                      <button onClick={() => setSelected(null)}>Cerrar revisión</button>
+                      <ReportEvidence key={report.id} id={report.id} mfaEnabled={mfaEnabled} />
+                    </>
+                  ) : (
+                    <p>
+                      <button onClick={() => setSelected(report.id)}>
+                        Revisar evidencia disponible
+                      </button>
+                    </p>
+                  )
+                ) : (
+                  <p className="muted">Sin evidencia de conversación disponible.</p>
+                )}
+              </section>
+            ))}
+            <Pager
+              data={data}
+              offset={offset}
+              setOffset={(value) => {
+                setSelected(null);
+                setOffset(value);
+              }}
+            />
+          </>
+        )}
+      </LoadState>
+    </>
+  );
+}
+function Security({ onLogout, mfaEnabled, onSessionChange }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   async function change(event) {
@@ -1086,7 +1318,11 @@ function Security({ onLogout }) {
     try {
       await adminApi('/password', {
         method: 'POST',
-        body: { currentPassword: input.currentPassword, newPassword: input.newPassword },
+        body: {
+          currentPassword: input.currentPassword,
+          newPassword: input.newPassword,
+          code: input.code || '',
+        },
       });
       form.reset();
       onLogout();
@@ -1097,55 +1333,70 @@ function Security({ onLogout }) {
     }
   }
   return (
-    <section className="panel narrow">
-      <h2>Seguridad del administrador</h2>
-      <p>
-        La cuenta administrativa es independiente de la app. Cambiar la contraseña cierra todas sus
-        sesiones.
-      </p>
-      <form onSubmit={change}>
-        <label>
-          Contraseña actual
-          <input
-            name="currentPassword"
-            type="password"
-            autoComplete="current-password"
-            maxLength={128}
-            required
-          />
-        </label>
-        <label>
-          Nueva contraseña (16 caracteres como mínimo)
-          <input
-            name="newPassword"
-            type="password"
-            autoComplete="new-password"
-            minLength={16}
-            maxLength={128}
-            required
-          />
-        </label>
-        <label>
-          Repite la nueva contraseña
-          <input
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            minLength={16}
-            maxLength={128}
-            required
-          />
-        </label>
-        <ErrorNotice message={error} />
-        <button className="primary" disabled={busy}>
-          Cambiar y cerrar sesiones
-        </button>
-      </form>
-      <p>
-        Para recuperar o desactivar el acceso, el operador del servidor dispone de{' '}
-        <code>npm run admin -- reset admin</code> y <code>disable admin</code>.
-      </p>
-    </section>
+    <>
+      <MfaSecurity onSessionChange={onSessionChange} />
+      <section className="panel narrow">
+        <h2>Seguridad del administrador</h2>
+        <p>
+          La cuenta administrativa es independiente de la app. Cambiar la contraseña cierra todas
+          sus sesiones.
+        </p>
+        <form onSubmit={change}>
+          <label>
+            Contraseña actual
+            <input
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              maxLength={128}
+              required
+            />
+          </label>
+          <label>
+            Nueva contraseña (16 caracteres como mínimo)
+            <input
+              name="newPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={16}
+              maxLength={128}
+              required
+            />
+          </label>
+          <label>
+            Repite la nueva contraseña
+            <input
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={16}
+              maxLength={128}
+              required
+            />
+          </label>
+          <ErrorNotice message={error} />
+          {mfaEnabled && (
+            <label>
+              Código nuevo del autenticador o de recuperación
+              <input
+                name="code"
+                type="password"
+                required
+                maxLength={64}
+                autoComplete="one-time-code"
+              />
+            </label>
+          )}
+          <button className="primary" disabled={busy}>
+            Cambiar y cerrar sesiones
+          </button>
+        </form>
+        <p>
+          Para recuperar o desactivar el acceso, el operador del servidor dispone de{' '}
+          <code>npm run admin -- reset admin</code> y <code>disable admin</code>.
+        </p>
+      </section>
+    </>
   );
 }
 function Dashboard() {
@@ -1226,23 +1477,31 @@ function Dashboard() {
           ONLYFACHOS<small>Administración web</small>
         </a>
         <nav aria-label="Secciones del panel">
-          {tabs.map(([key, title, Icon]) => (
-            <button
-              key={key}
-              aria-current={tab === key ? 'page' : undefined}
-              onClick={() => {
-                setTab(key);
-                setUser(null);
-                setNotice('');
-              }}
-            >
-              <Icon size={18} />
-              {title}
-            </button>
-          ))}
+          {tabs
+            .filter(
+              ([key]) =>
+                key === 'security' ||
+                (session.permissions || []).includes(key === 'overview' ? 'summary' : key),
+            )
+            .map(([key, title, Icon]) => (
+              <button
+                key={key}
+                aria-current={tab === key ? 'page' : undefined}
+                onClick={() => {
+                  setTab(key);
+                  setUser(null);
+                  setNotice('');
+                }}
+              >
+                <Icon size={18} />
+                {title}
+              </button>
+            ))}
         </nav>
         <div className="sidebar-bottom">
-          <span>{session.username}</span>
+          <span>
+            {session.username} · {labels[session.role] || session.role}
+          </span>
           <button onClick={logout}>
             <LogOut size={17} />
             Cerrar sesión
@@ -1266,13 +1525,15 @@ function Dashboard() {
             {notice}
           </p>
         )}
-        {tab === 'overview' && <Overview />}
+        {tab === 'overview' && <Overview canSeePeople={session.permissions?.includes('live')} />}
         {tab === 'live' && <Live openUser={openUser} />}
         {tab === 'users' &&
           (user ? (
             <UserDetail
               key={user}
               id={user}
+              allowDelete={session.permissions?.includes('deleteUsers')}
+              mfaEnabled={session.mfaEnabled}
               back={() => setUser(null)}
               showConversations={(id) => {
                 setConversationUser(id);
@@ -1298,7 +1559,11 @@ function Dashboard() {
           />
         )}
         {tab === 'audit' && <Audit />}
-        {tab === 'security' && <Security onLogout={clear} />}
+        {tab === 'reports' && <Reports mfaEnabled={session.mfaEnabled} />}
+        {tab === 'photos' && <PhotoReviews mfaEnabled={session.mfaEnabled} />}
+        {tab === 'security' && (
+          <Security onLogout={clear} mfaEnabled={session.mfaEnabled} onSessionChange={accept} />
+        )}
       </main>
     </div>
   );

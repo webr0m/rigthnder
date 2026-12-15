@@ -32,6 +32,7 @@ export function mountGoogleAuth(
     communitySchema,
     registration,
     photos,
+    photoReview,
     registrationMetadata,
     fetch: fetchImpl = fetch,
   },
@@ -376,7 +377,7 @@ export function mountGoogleAuth(
       id = randomUUID(),
       now = new Date().toISOString();
     await registration.verify(req, identity.email);
-    await photos.checkRegistration(p.community?.photos || [], { actor: 'registration:' + req.ip });
+    const photoResult = await photos.checkRegistration(p.community?.photos || [], { actor: 'registration:' + req.ip });
     db.exec('BEGIN IMMEDIATE');
     try {
       // A cancellation/other process may have consumed this ticket during moderation.
@@ -408,6 +409,7 @@ export function mountGoogleAuth(
       );
       registration.recordAccount(req, identity.email);
       recordAffiliateRegistration(db, req, id);
+      photoReview.enqueueRegistration(id, p.community?.photos || [], photoResult);
       recordRegistrationMetadata(db, req, id, 'google', registrationMetadata);
       db.prepare('DELETE FROM oauth_pending WHERE ticket_hash=?').run(hash(ticket));
       db.exec('COMMIT');

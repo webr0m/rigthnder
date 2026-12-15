@@ -1,5 +1,8 @@
 # Administración web privada
 
+> Tanda local adicional, aún sin desplegar: [revisión de fotos y conexión al
+> mini PC privado](REANALISIS-FOTOS.md), para roles `owner` y `support`.
+
 ## Alcance y estado
 
 Panel **web independiente** en `/admin`. Se compila en `admin-dist/`, nunca en
@@ -53,6 +56,27 @@ llevar al servidor para provisionar acceso sin instalar `node_modules`.
   Las cuentas del equipo con rol `admin`/`moderator` están protegidas.
 - Auditoría de accesos, consultas de fichas/listados, cambios de clave y borrados.
 - Cambio de contraseña desde la web y revocación de todas las sesiones.
+
+### Primera mejora posterior (local, aún no desplegada)
+
+La sección **Denuncias** permite consultar una muestra limitada de mensajes
+adjuntados a una denuncia concreta, con acceso explícito y auditado. No modifica
+el listado de interacciones ni ofrece navegación general por chats. La muestra
+caduca a los 90 días y no contiene fotos ni audios. Solo la cuenta administrativa
+web independiente puede consultarla.
+
+Detalles, límites y pruebas en [MEJORAS-SEGURIDAD-CHAT.md](MEJORAS-SEGURIDAD-CHAT.md).
+
+### Seguridad y permisos posteriores (local, aún sin desplegar)
+
+Hay segundo factor TOTP con recuperación y roles web `owner`, `support` y
+`analyst`. No se activó en ninguna cuenta real. La migración preserva el acceso
+anterior; las cuentas nuevas tienen privilegios mínimos por defecto. La clave
+de cifrado debe prepararse fuera del proyecto antes de inscribir un factor.
+Una cuenta inscrita necesita prueba nueva para borrar, cambiar credenciales o
+consultar evidencia de mensajes.
+
+Consulta [SEGURIDAD-ADMINISTRATIVA.md](SEGURIDAD-ADMINISTRATIVA.md) antes de desplegar.
 
 ### Límites de interpretación
 
@@ -143,7 +167,8 @@ individuales para cada operador para distinguirlos en la auditoría.
   exportación de credenciales. Los hashes, Google `sub`, tokens push, sesiones y
   secretos no forman parte de las respuestas.
 - Se recomienda proteger `/admin` y `/api/admin/*` adicionalmente con VPN o
-  Cloudflare Access/MFA; este panel no implementa un segundo factor propio.
+  Cloudflare Access/MFA. La versión desplegada del 12 de diciembre no incorporaba
+  factor propio; la implementación TOTP posterior descrita arriba sigue local.
 
 **Registro y procedencia:** se guarda la IP que Express observa en `req.ip`,
 el User-Agent declarado (máximo 512 caracteres), método email/Google, fecha y una

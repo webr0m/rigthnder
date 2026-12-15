@@ -265,6 +265,7 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
     ['users', 'moderation_note', "TEXT NOT NULL DEFAULT ''"],
     ['users', 'email_verified_at', 'INTEGER'],
     ['users', 'email_verification_required', 'INTEGER NOT NULL DEFAULT 0'],
+    ['users', 'photo_review_json', "TEXT NOT NULL DEFAULT '{}'"],
     ['reports', 'details', "TEXT NOT NULL DEFAULT ''"],
     ['oauth_states', 'remember_me', 'INTEGER NOT NULL DEFAULT 1'],
     ['oauth_states', 'link_user_id', 'TEXT'],
@@ -368,6 +369,30 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
       created_at INTEGER NOT NULL, last_used_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS admin_sessions_expiry ON admin_sessions(expires_at);
+    CREATE TABLE IF NOT EXISTS admin_permissions (
+      admin_id TEXT PRIMARY KEY REFERENCES admin_accounts(id) ON DELETE CASCADE,
+      role TEXT NOT NULL CHECK(role IN ('owner','support','analyst'))
+    );
+    CREATE TABLE IF NOT EXISTS admin_security_migrations (name TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS admin_mfa (
+      admin_id TEXT PRIMARY KEY REFERENCES admin_accounts(id) ON DELETE CASCADE,
+      secret_ciphertext TEXT NOT NULL, enabled_at INTEGER NOT NULL,
+      last_counter INTEGER NOT NULL DEFAULT -1, version TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS admin_session_factors (
+      token_hash TEXT PRIMARY KEY REFERENCES admin_sessions(token_hash) ON DELETE CASCADE,
+      factor_version TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS admin_mfa_pending (
+      admin_id TEXT PRIMARY KEY REFERENCES admin_accounts(id) ON DELETE CASCADE,
+      session_hash TEXT NOT NULL REFERENCES admin_sessions(token_hash) ON DELETE CASCADE,
+      secret_ciphertext TEXT NOT NULL, expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS admin_mfa_pending_expiry ON admin_mfa_pending(expires_at);
+    CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+      admin_id TEXT NOT NULL REFERENCES admin_accounts(id) ON DELETE CASCADE,
+      code_hash TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(admin_id,code_hash)
+    );
     CREATE TABLE IF NOT EXISTS admin_login_attempts (
       key_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL
     );
@@ -401,7 +426,70 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/rig
     CREATE INDEX IF NOT EXISTS users_admin_created ON users(demo,seed,created_at);
     CREATE INDEX IF NOT EXISTS messages_sender ON messages(sender_id,created_at);
     CREATE INDEX IF NOT EXISTS matches_user_b ON matches(user_b,created_at);
+    CREATE TABLE IF NOT EXISTS message_send_attempts (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS message_send_attempts_user_time ON message_send_attempts(user_id,created_at);
+    CREATE INDEX IF NOT EXISTS message_send_attempts_time ON message_send_attempts(created_at);
+    CREATE TABLE IF NOT EXISTS report_evidence (
+      report_id TEXT PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+      conversation_id TEXT NOT NULL, captured_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+      total_messages INTEGER NOT NULL, messages_json TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS report_evidence_expiry ON report_evidence(expires_at);
+    CREATE TABLE IF NOT EXISTS conversation_requests (
+      conversation_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+      sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined')),
+      introduction_sent INTEGER NOT NULL DEFAULT 0 CHECK(introduction_sent IN (0,1)),
+      created_at INTEGER NOT NULL, responded_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS conversation_requests_sender ON conversation_requests(sender_id,status);
+    CREATE TABLE IF NOT EXISTS declined_contacts (
+      user_a TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      user_b TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      declined_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL, PRIMARY KEY(user_a,user_b)
+    );
+    CREATE TABLE IF NOT EXISTS contact_request_attempts (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS contact_request_attempts_user_time ON contact_request_attempts(user_id,created_at);
+    CREATE INDEX IF NOT EXISTS contact_request_attempts_time ON contact_request_attempts(created_at);
+    CREATE TABLE IF NOT EXISTS profile_photo_reviews (
+      id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      photo_hash TEXT NOT NULL, policy TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending','processing','approved','rejected','review')),
+      hidden INTEGER NOT NULL DEFAULT 0 CHECK(hidden IN (0,1)),
+      attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER NOT NULL,
+      lease_token TEXT, lease_until INTEGER, created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL, checked_at INTEGER, version TEXT NOT NULL,
+      source TEXT NOT NULL CHECK(source IN ('automatic','manual')), last_error TEXT NOT NULL DEFAULT '',
+      UNIQUE(user_id,photo_hash)
+    );
+    CREATE INDEX IF NOT EXISTS profile_photo_reviews_due ON profile_photo_reviews(status,next_attempt_at,lease_until);
+    CREATE INDEX IF NOT EXISTS profile_photo_reviews_user ON profile_photo_reviews(user_id,status);
+    CREATE TABLE IF NOT EXISTS photo_review_worker (
+      id TEXT PRIMARY KEY CHECK(id='primary'), lease_token TEXT, lease_until INTEGER NOT NULL,
+      next_run_at INTEGER NOT NULL, failures INTEGER NOT NULL,
+      last_health_at INTEGER, last_health_code TEXT NOT NULL
+    );
   `);
+  // Preserve privileges of pre-existing web administrators once. Accounts added
+  // after this migration have no privileged fallback, including after a restart.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (!db.prepare("SELECT 1 FROM admin_security_migrations WHERE name='roles-v1'").get()) {
+      db.prepare("INSERT OR IGNORE INTO admin_permissions SELECT id,'owner' FROM admin_accounts").run();
+      db.prepare("INSERT INTO admin_security_migrations VALUES('roles-v1')").run();
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
   const insert = db.prepare(`INSERT OR IGNORE INTO users
     (id,name,birthdate,gender,city,occupation,photo,bio,values_json,interests_json,prompt,answer,intention,looking_for,demo,seed,consent_at,created_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?)`);
@@ -539,16 +627,27 @@ export function settingsOf(user) {
   return { ...DEFAULT_SETTINGS, ...JSON.parse(user.settings_json || '{}') };
 }
 export function ownProfile(user) {
+  const review = JSON.parse(user.photo_review_json || '{}');
   return {
     ...publicProfile(user, true),
     settings: settingsOf(user),
     googleLinked: !!user.google_sub,
     passwordSet: !!user.password,
     emailVerified: !!user.email_verified_at,
+    photoReview: {
+      pending: review.pending || 0, review: review.review || 0, rejected: review.rejected || 0,
+    },
   };
 }
 export function publicProfile(user, own = false) {
   const community = JSON.parse(user.community_json || '{}');
+  const review = JSON.parse(user.photo_review_json || '{}');
+  let photo = user.photo;
+  if (own !== true) {
+    if (Array.isArray(community.photos))
+      community.photos = community.photos.filter((_image, index) => !review.hiddenIndices?.includes(index));
+    if (review.primaryHidden) photo = community.photos?.[0] || '';
+  }
   const settings = settingsOf(user);
   if (own !== true && settings.hideParty) {
     community.party = '';
@@ -566,7 +665,7 @@ export function publicProfile(user, own = false) {
     city: user.city,
     occupation: user.occupation,
     bio: user.bio,
-    photo: user.photo,
+    photo,
     values: JSON.parse(user.values_json),
     interests: JSON.parse(user.interests_json),
     prompt: user.prompt,

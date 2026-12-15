@@ -37,6 +37,10 @@ for (const item of [
   'REGISTRO-SIMPLIFICADO.md',
   'SEGURIDAD-REGISTRO-FOTOS.md',
   'ADMINISTRACION-WEB.md',
+  'MEJORAS-SEGURIDAD-CHAT.md',
+  'SOLICITUDES-CONVERSACION.md',
+  'SEGURIDAD-ADMINISTRATIVA.md',
+  'REANALISIS-FOTOS.md',
 ])
   await cp(resolve('docs', item), resolve(output, 'docs', item));
 const original = JSON.parse(await readFile('package.json', 'utf8'));
@@ -95,6 +99,8 @@ CANONICAL_HOST=onlyfachos.webrom.cc
 LEGACY_HOST=rigthnder.webrom.lat
 # Solo al crear/restablecer el administrador web: archivo privado fuera del proyecto.
 ADMIN_CREDENTIALS_FILE=
+# Clave de cifrado 2FA privada, fuera del proyecto; crear sin sobrescribir.
+ADMIN_MFA_KEY_FILE=
 `,
 );
 await writeFile(
@@ -104,6 +110,7 @@ await writeFile(
     `For an upgrade, back up the current app and database, replace server/, server-build/, dist/, admin-dist/, app.cjs, package.json and scripts/, preserve .env and the database, run npm install, then restart the existing Passenger app.\n` +
     `The web administration console is served at /admin from admin-dist/; it is separate from the native app. Provision its account with scripts/admin.mjs or server-build/onlyfachos-admin.cjs. Never place its credentials inside this application directory.\n` +
     `Do not upload .env.example over the live .env. It is only a reference for a fresh installation.\n` +
-    `Before exposing registration, configure Turnstile keys/allowed hostnames. PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true allows signup during private-detector outages, without recording an image approval. Explicit rejected/review verdicts, malformed answers and upload limits still block. Profile/chat image uploads fail closed. Service sources and docs/SEGURIDAD-REGISTRO-FOTOS.md are included; copying them does not start the private service. Never copy the moderation token or Turnstile secret to the client bundle.\n`,
+    `Before exposing registration, configure Turnstile keys/allowed hostnames. PHOTO_MODERATION_REGISTRATION_FAIL_OPEN=true allows signup during private-detector outages and enqueues saved photos for reanalysis without recording an image approval. Explicit rejected/review verdicts, malformed answers and upload limits still block synchronous uploads. Profile/chat image uploads fail closed. Service sources and docs/SEGURIDAD-REGISTRO-FOTOS.md are included; copying them does not start the private service. Never copy the moderation token or Turnstile secret to the client bundle.\n` +
+    `Provision ADMIN_MFA_KEY_FILE outside the app using the admin CLI mfa-key command; never replace an existing key. Administrators enroll their own authenticator from Security and retain recovery codes privately. New conversation requests, shared message limits, report evidence and photo reviews are enforced by this backend.\n`,
 );
 console.log(output);

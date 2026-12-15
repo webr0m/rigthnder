@@ -135,6 +135,7 @@ test('real message/date push is private, honors preferences, follows the current
     );
     assert.equal(db.prepare('SELECT user_id FROM push_devices').get().user_id, b.user.id);
     const conversation = (await req('/conversations', a.token, { targetId: b.user.id })).data;
+    assert.equal((await req('/conversations/' + conversation.id + '/request', b.token, { accept: true })).status, 200);
     await req('/conversations/' + conversation.id + '/messages', a.token, {
       text: 'PRIVATE MESSAGE contents must never be on the lock screen',
     });

@@ -1,5 +1,9 @@
 # Protección del registro y de las fotos
 
+> Tanda posterior **local, sin desplegar**: [cola persistente de reanálisis e
+> integración con el mini PC](REANALISIS-FOTOS.md). Las indicaciones de ausencia
+> de cola de este documento describen el despliegue del 11 de diciembre.
+
 Backend y PWA **activados en Namecheap el 11 de diciembre de 2026**, fuente
 `e9b28de`. [Respaldo, comprobaciones y alcance del despliegue](REGISTRO-DESPLIEGUE-2026-12-11.md).
 Detector instalado por SSH en el mini PC Windows el 11 de diciembre de 2026:

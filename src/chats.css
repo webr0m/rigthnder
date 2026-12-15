@@ -1,4 +1,27 @@
 /* Chats phase 4: scoped to the inbox, conversation and its options panel. */
+.chats-refresh .chat-request {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.chats-refresh .chat-request h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.chats-refresh .chat-request p {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.chats-refresh .chat-request .beta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.chats-refresh .media-input:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .chat-layout.chats-refresh {
   height: var(--chat-available-height, calc(100dvh - 158px));
   min-height: 0;

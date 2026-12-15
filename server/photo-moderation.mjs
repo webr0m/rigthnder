@@ -4,6 +4,12 @@ import { securityFlag } from './security-config.mjs';
 
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const failure = (status, code, message) => Object.assign(Error(message), { status, code });
+export function photoFingerprint(image) {
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(image || '');
+  if (!match || image.length > 2_800_000)
+    throw failure(400, 'PHOTO_INVALID', 'La foto debe ser JPG, PNG o WebP y pesar menos de 2 MB.');
+  return sha(Buffer.from(match[2], 'base64'));
+}
 export function createPhotoModeration(db, config = {}, production = false) {
   const endpoint = config.url ?? process.env.PHOTO_MODERATION_URL ?? '';
   const token = config.token ?? process.env.PHOTO_MODERATION_TOKEN ?? '';
@@ -35,6 +41,50 @@ export function createPhotoModeration(db, config = {}, production = false) {
     if (url.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\]|photo-moderation)$/.test(url.hostname))
       throw Error('Use HTTPS for remote photo moderation');
   }
+  async function inspect(items) {
+    if (!endpoint || token.length < 32) throw unavailable(true);
+    let result;
+    try {
+      result = await securityJson(send, endpoint, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ policy, photos: items }),
+      }, config.timeoutMs ?? 10000);
+    } catch (cause) {
+      throw unavailable(cause?.securityFailure === 'unavailable');
+    }
+    if (!result || result.policy !== policy || !Array.isArray(result.results) || result.results.length !== items.length)
+      throw unavailable();
+    const seen = new Set();
+    return items.map((item) => {
+      const row = result.results.find((row) => row?.id === item.id);
+      if (!row || seen.has(row.id) || !['approved', 'rejected', 'review'].includes(row.verdict))
+        throw unavailable();
+      seen.add(row.id);
+      return { id: item.id, verdict: row.verdict };
+    });
+  }
+  async function health() {
+    const base = { configured: !!(endpoint && token.length >= 32), policy, checkedAt: now() };
+    if (!base.configured) return { ...base, available: false, code: 'not-configured' };
+    try {
+      const result = await securityJson(send, new URL('/health', endpoint).href, {
+        method: 'GET', headers: { Authorization: 'Bearer ' + token },
+      }, config.timeoutMs ?? 10000);
+      if (result?.ready !== true) return { ...base, available: false, code: 'invalid-response' };
+      if (result.policy !== policy) return { ...base, available: false, code: 'policy-mismatch' };
+      return { ...base, available: true, code: 'ready' };
+    } catch (error) {
+      return { ...base, available: false, code: error.securityFailure === 'unavailable' ? 'unavailable' : 'invalid-response' };
+    }
+  }
+  // Background work uses the very same private endpoint/token/policy. It never
+  // treats a registration fallback as a verdict or populates the approval cache.
+  async function inspectQueued(image) {
+    const id = photoFingerprint(image);
+    const [result] = await inspect([{ id, image }]);
+    return { ...result, policy };
+  }
   async function check(photos, { previous = [], actor = 'local' } = {}) {
     const candidates = [...new Set(photos.filter((photo) => photo && !previous.includes(photo)))];
     if (!candidates.length) return;
@@ -43,10 +93,7 @@ export function createPhotoModeration(db, config = {}, production = false) {
     db.prepare('DELETE FROM photo_moderation_cache WHERE expires_at<=?').run(now());
     db.prepare('DELETE FROM registration_limits WHERE expires_at<=?').run(now());
     const items = [...new Map(candidates.map((image) => {
-      const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(image);
-      if (!match || image.length > 2_800_000)
-        throw failure(400, 'PHOTO_INVALID', 'La foto debe ser JPG, PNG o WebP y pesar menos de 2 MB.');
-      const id = sha(Buffer.from(match[2], 'base64'));
+      const id = photoFingerprint(image);
       return [id, { id, image }];
     })).values()];
     const pending = items.filter((item) => !db.prepare(
@@ -68,24 +115,7 @@ export function createPhotoModeration(db, config = {}, production = false) {
       db.exec('ROLLBACK');
       throw e;
     }
-    let result;
-    try {
-      result = await securityJson(send, endpoint, {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ policy, photos: pending }),
-      }, config.timeoutMs ?? 10000);
-    } catch (cause) {
-      throw unavailable(cause?.securityFailure === 'unavailable');
-    }
-    if (!result || result.policy !== policy || !Array.isArray(result.results) || result.results.length !== pending.length)
-      throw unavailable();
-    const seen = new Set();
-    for (const item of pending) {
-      const verdict = result.results.find((row) => row?.id === item.id);
-      if (!verdict || seen.has(verdict.id) || !['approved', 'rejected', 'review'].includes(verdict.verdict))
-        throw unavailable();
-      seen.add(verdict.id);
+    for (const verdict of await inspect(pending)) {
       if (verdict.verdict !== 'approved')
         throw failure(422, 'PHOTO_REJECTED', 'Una foto contiene desnudez explícita o no pudo validarse con seguridad. Elige otra foto o contacta con soporte.');
     }
@@ -101,7 +131,9 @@ export function createPhotoModeration(db, config = {}, production = false) {
   async function checkRegistration(images, options) {
     try {
       await check(images, options);
-      return { checked: true };
+      // An intentionally optional/unconfigured detector also did no analysis.
+      // Do not label that development/configuration bypass as a real check.
+      return { checked: !!endpoint || !images.some(Boolean) };
     } catch (error) {
       if (!registrationFailOpen || error.code !== 'PHOTO_MODERATION_UNAVAILABLE' ||
         error.registrationFallback !== true) throw error;
@@ -115,5 +147,5 @@ export function createPhotoModeration(db, config = {}, production = false) {
       return { checked: false };
     }
   }
-  return { check, checkRegistration, required, registrationFailOpen, configured: !!(endpoint && token.length >= 32) };
+  return { check, checkRegistration, inspectQueued, health, policy, required, registrationFailOpen, configured: !!(endpoint && token.length >= 32) };
 }

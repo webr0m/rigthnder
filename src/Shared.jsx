@@ -98,6 +98,7 @@ function Safety({ profile, onDone, notify }) {
   const [reason, setReason] = useState(''),
     [details, setDetails] = useState(''),
     [alsoBlock, setAlsoBlock] = useState(true),
+    [includeConversation, setIncludeConversation] = useState(true),
     [loading, setLoading] = useState(false),
     [reportDone, setReportDone] = useState(false);
   async function action(type) {
@@ -105,7 +106,7 @@ function Safety({ profile, onDone, notify }) {
     try {
       await api('/' + type, {
         method: 'POST',
-        body: { targetId: profile.id, reason, details, alsoBlock },
+        body: { targetId: profile.id, reason, details, alsoBlock, includeConversation },
       });
       notify(
         type === 'blocks'
@@ -163,6 +164,19 @@ function Safety({ profile, onDone, notify }) {
         {t('Algo más que debamos saber (opcional)')}
         <textarea maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} />
       </label>
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          checked={includeConversation}
+          onChange={(e) => setIncludeConversation(e.target.checked)}
+        />
+        <span>{t('Adjuntar los últimos 50 mensajes como evidencia para el equipo')}</span>
+      </label>
+      <p className="hint">
+        {t(
+          'Se conservan hasta 90 días los textos y los datos de los archivos, no copias de fotos ni audios. Si necesitas denunciar mensajes, envía la denuncia antes de bloquear.',
+        )}
+      </p>
       <label className="checkbox-label">
         <input
           type="checkbox"
@@ -285,12 +299,20 @@ function Legal({ type }) {
         </p>
         <p>
           {t(
-            'Si el detector no está disponible durante el registro, puedes crear tu cuenta y tus fotos se guardan sin ese análisis automático. Esto no significa que hayan sido aprobadas.',
+            'Si el detector no está disponible durante el registro, puedes crear tu cuenta. Las fotos quedan pendientes y se reanalizan cuando vuelve el servicio privado; esto no significa que hayan sido aprobadas. Si se rechazan o requieren revisión, se ocultan públicamente sin cerrar tu cuenta ni borrar los originales. Puedes reemplazarlas o contactar con soporte.',
           )}
+        </p>
+        <p>
+          {t('La cola de revisión guarda referencias y huellas de fotos, estado, política e intentos, no otra copia de las imágenes. Se eliminan al quitar la foto del perfil o borrar la cuenta. El soporte autorizado puede consultar la foto y decidir desde el panel web; estos accesos y decisiones quedan auditados.')}
         </p>
         <p>
           {t(
             'Cloudflare Turnstile comprueba el registro para reducir automatizaciones y puede procesar la IP y señales del navegador. No le enviamos tus fotos, contraseña, mensajes ni datos políticos o religiosos. Conservamos temporalmente contadores seudonimizados de red y correo, comprobantes de seguridad y huellas de fotos aprobadas para limitar el abuso.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Al denunciar puedes adjuntar los últimos 50 mensajes de esa conversación. Conservamos sus textos y datos de archivos, sin copiar fotos ni audios, hasta 90 días aunque bloquees el perfil. Solo se consultan desde la administración web y cada acceso queda auditado. Se eliminan al caducar o al borrar cualquiera de las dos cuentas. Bloquear sin denunciar no conserva esta evidencia.',
           )}
         </p>
         <h3>{t('Google y publicidad')}</h3>
@@ -300,6 +322,16 @@ function Legal({ type }) {
           )}
         </p>
         <h3>{t('Tu control')}</h3>
+        <p>
+          {t(
+            'Los contactos nuevos permiten una sola presentación de texto y hasta 10 solicitudes en 24 horas. Aceptar la solicitud o responder con texto abre el chat; leerlo no lo acepta. Puedes rechazar, denunciar o bloquear. Un rechazo impide reenviar la solicitud, incluso al bloquear y desbloquear. Los chats anteriores siguen abiertos.',
+          )}
+        </p>
+        <p>
+          {t(
+            'Guardamos el estado, remitente y fechas de las solicitudes mientras existan las cuentas. Las decisiones de rechazo se conservan mientras ambas cuentas existan para evitar nuevos intentos de contacto. Los contadores de primeras solicitudes caducan a las 24 horas y se eliminan al borrar la cuenta del remitente.',
+          )}
+        </p>
         <p>
           {t(
             'Si abres un enlace de afiliado, una cookie guarda la invitación hasta 30 días. Si te registras con ella, guardamos la atribución junto a tu cuenta y el afiliado solo ve cifras de registros y confirmaciones. Puedes borrar la cookie desde tu navegador.',

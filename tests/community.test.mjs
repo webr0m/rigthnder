@@ -74,6 +74,7 @@ test('messages are rate limited and blocking prevents reopening or messaging eit
   const a = await account('RateLimitA'),
     b = await account('RateLimitB');
   const conversation = (await req('/conversations', a.token, { targetId: b.user.id })).data;
+  assert.equal((await req(`/conversations/${conversation.id}/request`, b.token, { accept: true })).status, 200);
 
   for (let i = 0; i < 30; i++)
     assert.equal(
@@ -105,6 +106,7 @@ test('a date needs explicit acceptance from the other participant, cannot be ans
     b = await account('DateB'),
     c = await account('DateC');
   const conv = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + conv + '/request', b.token, { accept: true })).status, 200);
   const invite = (
     await req('/conversations/' + conv + '/invitations', a.token, { plan: 'Un café' })
   ).data.id;
@@ -162,6 +164,7 @@ test('declining keeps chat available, signals are voluntary, blocking removes in
   const a = await account('BlockA'),
     b = await account('BlockB');
   const conv = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + conv + '/request', b.token, { accept: true })).status, 200);
   await req('/conversations/' + conv + '/signal', b.token, { plan: 'Un paseo' });
   assert.equal((await req('/conversations/' + conv, a.token)).data.signal.plan, 'Un paseo');
   assert.equal((await req('/conversations/' + conv, b.token)).data.signal, null);
@@ -332,6 +335,7 @@ test('images, audio and stickers validate payloads; reactions require access and
     b = await account('MediaB'),
     c = await account('MediaC');
   const id = (await req('/conversations', a.token, { targetId: b.user.id })).data.id;
+  assert.equal((await req('/conversations/' + id + '/request', b.token, { accept: true })).status, 200);
   assert.equal(
     (
       await req('/conversations/' + id + '/messages', a.token, {
