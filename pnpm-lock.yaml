@@ -54,8 +54,8 @@ importers:
         specifier: 1.89.0
         version: 1.89.0(react@19.3.1)
       nodemailer:
-        specifier: 10.6.4
-        version: 10.6.4
+        specifier: 11.2.0
+        version: 11.2.0
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1137,8 +1137,8 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.4:
-    resolution: {integrity: sha512-uyC6SAynzDI8ANWhtOHb0crABGYgcCGXDLaavYYIH/NqL8upzRfAL/SW8LXPPx93JVFAqKMV6TFTPTc1HfRvxQ==}
+  nodemailer@11.2.0:
+    resolution: {integrity: sha512-JZ4P/tTPelOob20ST41L/4VxkE8PST2lAgTSPsWds0mzy0tT/k3gT7tQiAYrhT72YHIY5wgx4qGGNM/pQgT6Tg==}
     engines: {node: '>=20.0.0'}
 
   object-assign@4.1.1:
@@ -2395,7 +2395,7 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  nodemailer@10.6.4: {}
+  nodemailer@11.2.0: {}
 
   object-assign@4.1.1: {}
 
