@@ -45,7 +45,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "esbuild": "0.28.2",
     "prettier": "3.10.2",
     "sharp": "0.35.6",
